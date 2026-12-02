@@ -10,6 +10,7 @@ Shell setup and a cron job runner for an OPENSTEP 4.2 (Intel) guest.
 | [openstep-xtools](https://github.com/cunderw/openstep-xtools) | Cross toolchain (clang on the Mac, assembler and linker in the guest). |
 | [openstep-claude](https://github.com/cunderw/openstep-claude) | Claude Code on OPENSTEP. It contains the `claude` launcher (`tools/claude`). |
 | [openstep-dotfiles](https://github.com/cunderw/openstep-dotfiles) | This repository. |
+| [openstep-clipsync](https://github.com/cunderw/openstep-clipsync) | Shared clipboard for the Mac and the guest. |
 
 ## Content
 
