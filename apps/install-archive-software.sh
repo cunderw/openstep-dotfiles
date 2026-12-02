@@ -1,0 +1,160 @@
+#!/bin/bash
+# install-to-guest.sh: install the archive software that passed the trial into an OPENSTEP 4.2 guest.
+#
+# Usage: install-to-guest.sh GUEST VM [ITEM...]
+#   GUEST  path of the guest control script (for example OPENSTEP-x86/guest).
+#   VM     build VM name for "guest -vm VM", or "-" for the default (user's) VM.
+#   ITEM   one or more of: sb16 x11 python perl cvs rcs classdump omniweb xs3mod mpegplay movie doom create emacs.
+#          With no ITEM, the script installs every item that worked in the trial (all but emacs).
+#
+# Environment:
+#   STAGING  folder with the downloads, one subfolder per item (default: the folder of this script).
+#            The list "ITEM URL" of the downloads is in archive-software-urls.txt (repo) or urls.txt (staging).
+#   FORCE=1  install again even if the item is already there.
+#
+# The script copies each archive to /private/tmp/sw in the guest, then unpacks it there with
+# gunzip, uncompress and gnutar. It never runs code from an archive on the Mac.
+# The Emacs post_install step (dump and links) runs in the guest.
+# Run it only when the guest is idle. sb16 needs a guest reboot to load the driver.
+set -u
+GUEST=${1:?guest control path missing}
+VM=${2:?VM name missing (use - for the default VM)}
+shift 2
+STAGING=${STAGING:-$(cd "$(dirname "$0")" && pwd)}
+FORCE=${FORCE:-0}
+export GUEST_TIMEOUT=${GUEST_TIMEOUT:-1800}
+ALL="sb16 x11 python perl cvs rcs classdump omniweb xs3mod mpegplay movie doom create"
+ITEMS=${*:-$ALL}
+
+g() { # g CMD: run CMD in the guest; retry while another client holds the socket.
+  local n out
+  for n in 1 2 3 4 5 6 7 8; do
+    if [ "$VM" = - ]; then out=$("$GUEST" "$1" 2>&1); else out=$("$GUEST" -vm "$VM" "$1" 2>&1); fi
+    case "$out" in *ConnectionRefused*|*"synchronization failed"*) perl -e 'select(undef,undef,undef,15)';; *) echo "$out"; return 0;; esac
+  done
+  echo "$out"; return 1
+}
+gput() { # gput LOCAL GUESTPATH
+  local n out
+  for n in 1 2 3 4 5 6 7 8; do
+    if [ "$VM" = - ]; then out=$("$GUEST" put "$1" "$2" 2>&1); else out=$("$GUEST" -vm "$VM" put "$1" "$2" 2>&1); fi
+    case "$out" in *ConnectionRefused*|*"synchronization failed"*) perl -e 'select(undef,undef,undef,15)';; *) return 0;; esac
+  done
+  echo "$out" >&2; return 1
+}
+
+T=/private/tmp/sw
+# put ITEM FILE: copy STAGING/ITEM/FILE to the guest unless a file of the same size is there.
+put() {
+  local f="$STAGING/$1/$2" size have
+  [ -f "$f" ] || { echo "missing $f" >&2; return 1; }
+  size=$(wc -c < "$f" | tr -d ' ')
+  have=$(g "wc -c < $T/$2 2>/dev/null" | tr -d ' ')
+  [ "$have" = "$size" ] && return 0
+  gput "$f" "$T/$2"
+}
+
+# done_already ITEM MARKER: true (and a message) if MARKER exists in the guest and FORCE is not 1.
+done_already() {
+  [ "$FORCE" != 1 ] && g "ls -d '$2' 2>/dev/null" | grep -qx -- "$2" && echo "$1: already installed ($2)"
+}
+
+# step ITEM MARKER CMD: run CMD in the guest unless MARKER exists (or FORCE=1).
+step() {
+  local item=$1 marker=$2 cmd=$3
+  done_already "$item" "$marker" && return 0
+  echo "$item: installing"
+  g "umask 022; PATH=/bin:/usr/bin:/usr/ucb:/usr/etc; cd $T && $cmd"
+  if g "ls -d '$marker' 2>/dev/null" | grep -qx -- "$marker"; then echo "$item: done"; else echo "$item: FAILED (no $marker)"; fi
+}
+
+# app ITEM FILE APPDIR [SUBDIR]: unpack a .tar.gz that holds an .app folder and move it to /LocalApps.
+app() {
+  local item=$1 file=$2 app=$3 sub=${4:-.}
+  done_already "$item" "/LocalApps/$app" && return 0
+  put "$item" "$file" || return 1
+  step "$item" "/LocalApps/$app" "rm -rf $T/x.$item && mkdir $T/x.$item && cd $T/x.$item && gunzip -c $T/$file | gnutar xpf - && rm -rf /LocalApps/$app && mv $sub/$app /LocalApps/ && chmod -R a+rX,go-w /LocalApps/$app && cd $T && rm -rf $T/x.$item"
+}
+
+# pkg ITEM FILE INNER DEST MARKER: unpack the payload of a NeXT .pkg (INNER is the path in FILE) into DEST.
+pkg() {
+  local item=$1 file=$2 inner=$3 dest=$4 marker=$5 un
+  case "$inner" in *.gz) un="gunzip -c";; *) un="uncompress -c";; esac
+  done_already "$item" "$marker" && return 0
+  put "$item" "$file" || return 1
+  step "$item" "$marker" "rm -rf $T/x.$item && mkdir $T/x.$item && cd $T/x.$item && gunzip -c $T/$file | gnutar xpf - && cd $dest && $un < $T/x.$item/$inner | gnutar xpf - && cd $T && rm -rf $T/x.$item"
+}
+
+g "mkdir $T 2>/dev/null; chmod 700 $T; ls -d /LocalApps /usr/local/bin" >/dev/null
+
+for item in $ITEMS; do
+  case $item in
+  sb16)
+    # The SoundBlaster16 driver ships with OPENSTEP 4.2 in /usr/Devices. This step only activates it.
+    # The QEMU VM needs: -device sb16,audiodev=...,iobase=0x220,irq=5,dma=1,dma16=5.
+    step sb16 /usr/Devices/SoundBlaster16.config/Instance0.table \
+      "cd /usr/Devices && cp -p System.config/Instance0.table System.config/Instance0.table.pre-sb16 && (egrep 'Active Drivers.*SoundBlaster16' System.config/Instance0.table >/dev/null || sed 's/^\"Active Drivers\" = \"\\(.*\\)\";/\"Active Drivers\" = \"\\1 SoundBlaster16\";/' System.config/Instance0.table.pre-sb16 > $T/sys.table && cp $T/sys.table System.config/Instance0.table) && chmod 644 System.config/Instance0.table && cp SoundBlaster16.config/Default.table SoundBlaster16.config/Instance0.table && chmod 644 SoundBlaster16.config/Instance0.table && echo 'reboot the guest to load the driver'"
+    ;;
+  x11)
+    # Xnext 3.03 (shareware, US\$20) and X11R6.3. The README names basic, lib and fonts plus the server.
+    if ! done_already x11r63 /usr/X11R6.3/bin/xterm; then
+      for f in X11R6.3-basic.m.NIS.b.tgz X11R6.3-lib.m.NIS.b.tgz X11R6.3-fonts.m.d.tgz; do put x11r63 "$f" || continue 3; done
+      step x11r63 /usr/X11R6.3/bin/xterm \
+        "cd /usr && for f in X11R6.3-basic.m.NIS.b.tgz X11R6.3-lib.m.NIS.b.tgz X11R6.3-fonts.m.d.tgz; do gunzip -c $T/\$f | gnutar xpf -; done; chmod -R a+rX,go-w /usr/X11R6.3"
+    fi
+    app xnext Xnext-server.3.03.m.NIS.b.tar.gz Xnext.app
+    ;;
+  python)
+    # Python.framework links to Gdbm.framework in /usr/local/gnu/Frameworks.
+    done_already python /usr/local/bin/python && done_already gdbm /usr/local/gnu/Frameworks/Gdbm.framework && continue
+    put gdbm gdbm.framework.b.NIS.tgz && put python python.14.m.NIS.b.tgz && put python python.14.framework.NIS.tgz || continue
+    step gdbm /usr/local/gnu/Frameworks/Gdbm.framework \
+      "/bin/mkdirs /usr/local/gnu/Frameworks; chmod 755 /usr/local/gnu /usr/local/gnu/Frameworks; cd /usr/local/gnu/Frameworks && gunzip -c $T/gdbm.framework.b.NIS.tgz | gnutar xpf - && chmod -R a+rX,go-w Gdbm.framework"
+    step python /usr/local/bin/python \
+      "/bin/mkdirs /LocalLibrary/Frameworks; chmod 755 /LocalLibrary /LocalLibrary/Frameworks; cd /LocalLibrary/Frameworks && gunzip -c $T/python.14.framework.NIS.tgz | gnutar xpf - && chmod -R a+rX,go-w Python.framework && cd /usr/local && gunzip -c $T/python.14.m.NIS.b.tgz | gnutar xpf - && chmod 755 /usr/local/bin/python"
+    ;;
+  perl)
+    pkg perl perl.5.004_04.NIHS.bd.pkg.tar.gz perl.pkg/perl.tar.gz /usr/local /usr/local/bin/perl
+    ;;
+  cvs)
+    pkg cvs cvs.1.9.NIHS.b.tar.gz cvs.pkg/cvs.tar.gz /usr/local /usr/local/bin/cvs
+    ;;
+  rcs)
+    pkg rcs rcs.5.7.NIHS.b.pkg.tar.gz rcs.pkg/rcs.tar.gz /usr/local /usr/local/bin/rcs
+    ;;
+  emacs)
+    # Opt-in. The package post_install dumps the native binary and links /usr/local/bin/emacs.
+    # On OPENSTEP 4.2 under QEMU the dump (unexec) crashes with a memory fault. If no bin/emacs
+    # exists after the dump, the step writes a wrapper that runs the undumped temacs.
+    # With the wrapper, "emacs -batch" works. The Emacs.app window does not open.
+    done_already emacs /LocalApps/Emacs.app/bin/emacs && continue
+    W="$STAGING/emacs/emacs-wrapper.sh"; [ -f "$W" ] || W="$(dirname "$0")/emacs-wrapper.sh"
+    put emacs Emacs_for_NeXTstep.4.20a1.NIHS.b.tar.gz && gput "$W" "$T/emacs-wrapper.sh" || continue
+    step emacs /LocalApps/Emacs.app/bin/emacs \
+      "rm -rf $T/x.emacs && mkdir $T/x.emacs && cd $T/x.emacs && gunzip -c $T/Emacs_for_NeXTstep.4.20a1.NIHS.b.tar.gz | gnutar xpf - && rm -rf /LocalApps/Emacs.app && cd /LocalApps && uncompress -c < $T/x.emacs/Emacs_for_NeXTstep.pkg/Emacs_for_NeXTstep.tar.Z | gnutar xpf - && sh $T/x.emacs/Emacs_for_NeXTstep.pkg/Emacs_for_NeXTstep.post_install $T/x.emacs/Emacs_for_NeXTstep.pkg /LocalApps > $T/emacs-post.log 2>&1; E=/LocalApps/Emacs.app/bin; rm -f \$E/emacs-temp; if [ ! -s \$E/emacs ]; then cp $T/emacs-wrapper.sh \$E/emacs && chmod 755 \$E/emacs && echo 'emacs: dump failed, wrapper written'; fi; chmod -R a+rX,go-w /LocalApps/Emacs.app; tail -3 $T/emacs-post.log; cd $T && rm -rf $T/x.emacs"
+    ;;
+  classdump)
+    done_already classdump /usr/local/bin/class-dump && continue
+    put classdump class-dump.2.1.1.m.NIS.bs.tgz || continue
+    step classdump /usr/local/bin/class-dump \
+      "rm -rf $T/x.cd && mkdir $T/x.cd && cd $T/x.cd && gunzip -c $T/class-dump.2.1.1.m.NIS.bs.tgz | gnutar xpf - && cp class-dump.2.1.1/class-dump /usr/local/bin/class-dump && chmod 755 /usr/local/bin/class-dump && cd $T && rm -rf $T/x.cd"
+    ;;
+  omniweb)  app omniweb OmniWeb-3.1rc2a-OSM-NIS.gnutar.gz OmniWeb.app ;;
+  xs3mod)   app xs3mod XS3mod.1.1.NI.b.tar.gz XS3mod.app XS3mod.1.1.NI.b ;;
+  mpegplay) app mpegplay MPEGPlay.2.6.NIHS.b.tar.gz MPEG_Play.app ;;
+  movie)
+    app movie Movie.3.0.NIHS.bs.tar.gz Movie.app Movie3.0
+    # Sample files for a quick test: the MPEG-1 clips from the Movie archive.
+    done_already samples /usr/local/share/sw-samples/hula_small.mpg ||
+    { put movie Movie.3.0.NIHS.bs.tar.gz && step samples /usr/local/share/sw-samples/hula_small.mpg \
+      "/bin/mkdirs /usr/local/share/sw-samples; chmod 755 /usr/local/share /usr/local/share/sw-samples; cd /usr/local/share/sw-samples && gunzip -c $T/Movie.3.0.NIHS.bs.tar.gz | gnutar xf - Movie3.0/hula_small.mpg Movie3.0/objects.mpeg && mv Movie3.0/* . && rmdir Movie3.0 && chmod 644 *"; }
+    ;;
+  doom)     app doom NeXTdoom1_2.tar.gz Doom.app Doom1_2_FAT ;;
+  create)
+    # Commercial (Stone Design). Without a licence it runs as a demo.
+    pkg create Create.5.2.1.m.NIS.b.tar.gz Create.5.2.1.m.NIS.b/Create.pkg/Create.tar.Z /LocalApps /LocalApps/Create.app
+    g "chmod -R a+rX,go-w /LocalApps/Create.app" >/dev/null
+    ;;
+  *) echo "unknown item: $item" >&2 ;;
+  esac
+done

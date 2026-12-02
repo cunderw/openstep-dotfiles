@@ -1,0 +1,87 @@
+# Archive software for OPENSTEP 4.2 Intel: manifest
+
+Date: 2026-12-02. Trial VM: build VM `apps` (qcow2 overlay on `openstep42.bash-2026-12-02.img`).
+Nothing was installed in the user's VM. `install-archive-software.sh` in this folder installs the items.
+
+## How to install
+
+1. Download each URL in `archive-software-urls.txt` (format `ITEM URL`) into `STAGING/ITEM/`.
+2. Check the sha256 values below.
+3. Run the script from the Mac:
+
+```
+STAGING=/path/to/staging apps/install-archive-software.sh /path/to/guest -            # default (user's) VM
+STAGING=/path/to/staging apps/install-archive-software.sh /path/to/guest apps emacs   # one item in build VM apps
+```
+
+- The second argument is the VM name for `guest -vm`. `-` selects the default (user's) VM.
+- The script skips an item that is already installed. `FORCE=1` installs it again.
+- Run it only when the guest is idle. Reboot the guest after `sb16`.
+- The default list is: sb16 x11 python perl cvs rcs classdump omniweb xs3mod mpegplay movie doom create. `emacs` is opt-in.
+
+## Items
+
+All sizes are in bytes.
+
+| Name | Category | URL | sha256 | Licence | Install method | Install path | Trial result | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| SoundBlaster16 driver 4.01 | Driver | https://fsck.technology/software/NeXT/next.68k.org%20Archive/otto/html/openstep.se/resources/files/drivers/openstep/released/SoundBlaster16.pkg.compressed (45594) | d5d29a03668666356fab3d0241ce5f47234136d8f9c84445bc66e3dde1221127 | NeXT driver, part of OPENSTEP | Activate the driver that OPENSTEP 4.2 already has. Copy `Default.table` to `Instance0.table`. Add `SoundBlaster16` to "Active Drivers". Reboot. | `/usr/Devices/SoundBlaster16.config` | works | The base system already has the same driver (4.01). The download is not needed. The kernel log shows "SoundBlaster16 at dma channels 1 and 5 irq 5". `sndplay` plays sound. See "Sound result". |
+| Xnext 3.03 server | X11 server | https://discmaster.textfiles.com/file/29330/Peanuts-Update.iso/OpenStep/X11/Xnext-server.3.03.m.NIS.b.tar.gz (2371119) | 8f9d81020540e43b50ea19c57fd86cf9f48ee02be4aa461d617edd24cbaecbc0 | Shareware, US$20. Pay the author if you keep it. | gnutar into `/LocalApps` | `/LocalApps/Xnext.app` | works | The X screen is a window (800x600, 24 bit). A licence panel opens at each start (Accept, Register, Terminate). Read `Xnext.3.03.HOWTO` and `Xnext.3.03.README` (same folder as the server). |
+| X11R6.3 basic, lib, fonts | X11 clients and libraries | https://discmaster.textfiles.com/file/29330/Peanuts-Update.iso/OpenStep/X11/X11R6.3-basic.m.NIS.b.tgz (2839577), .../X11R6.3-lib.m.NIS.b.tgz (2632030), .../X11R6.3-fonts.m.d.tgz (5889979) | basic c99fe9c58e085a802fef7f80b8adfed84dc870bf4a510df259ca0630bc966ee0; lib 169b4c9d27b6615a429c677fdc63959d38911125092913eb70b1e3f2d1167360; fonts c10736246520325b7f56b2ecbed37831f494e079a48b30a77ebfd57f90c2729d | X11 (MIT style) | gnutar into `/usr` | `/usr/X11R6.3`, link `/usr/X11R6` | works | `xclock` and `xterm` run in the Xnext window. Add `/usr/X11R6.3/bin` to PATH. Set `DISPLAY=localhost:0.0`. Xnext runs `~/.xinitrc` with csh. `X11R6.3-libfonts.m.I.tgz` (6342847, d6c1540a673fb13c42dbbf5dffad75f90d7966045f737978eb945fd697e62160) is downloaded but not used: it has the same files with uncompressed fonts. |
+| Python 1.4 | Interpreter | https://discmaster.textfiles.com/file/29330/Peanuts-Update.iso/OpenStep/unix/developer/language/python/python.14.m.NIS.b.tgz (11199), .../python.14.framework.NIS.tgz (1266450) | bin c2b067b1211c60b8195dac104685430ddc1af39fca2a345c343a6a86404ba605; framework 959f9e629a3b7db80461b1e53bcda4fbb9bbcb5e561f1b479e29c33828378d00 | Python licence (CWI) | gnutar | `/usr/local/bin/python`, `/LocalLibrary/Frameworks/Python.framework` | works | `import sys, string` works. Python needs Gdbm.framework (next row). |
+| Gdbm framework 1.7.3 | Library | https://discmaster.textfiles.com/file/29330/Peanuts-Update.iso/OpenStep/unix/developer/language/c_and_friends/gdbm.framework.b.NIS.tgz (39175) | 14223c15b7d3ed99d70a9a7968d92c2d33a188fc8a62043a81ed66be2bf366d6 | GPL | gnutar (part of item `python`) | `/usr/local/gnu/Frameworks/Gdbm.framework` | works | Without it, dyld stops python: "can't open library ... Gdbm.framework". |
+| Perl 5.004_04 | Interpreter | https://ftp.nice.ch/pub/next/unix/script/perl.5.004_04.NIHS.bd.pkg.tar.gz (3332728) | 02cc54d070f0cf2cfcefe7ff9cddf091cf1a12c3a0867d21d16462e4d3e01cc4 | Artistic or GPL | Unpack the package payload `perl.pkg/perl.tar.gz` into `/usr/local` | `/usr/local/bin/perl`, `/usr/local/lib/perl5` | works | `perl -v` reports "built for next-fat". |
+| CVS 1.9 | Version control | https://ftp.nice.ch/pub/next/unix/developer/cvs.1.9.NIHS.b.tar.gz (852117) | e67d7d19f09634e97b0f157f5e53acf8a51524304b787a0f9ef3b79825da6053 | GPL | Package payload into `/usr/local` | `/usr/local/bin/cvs` | works | `cvs -v` reports 1.9 client/server. |
+| RCS 5.7 | Version control | https://ftp.nice.ch/pub/next/unix/developer/rcs.5.7.NIHS.b.pkg.tar.gz (838110) | afa65b9c588d7ace69499dfc556a64a400459455ac78d6ee4026d119e0400f4b | GPL | Package payload into `/usr/local` | `/usr/local/bin/rcs`, `ci`, `co` | works | `rcs -V` reports 5.7. |
+| class-dump 2.1.1 | Dev tool | https://discmaster.textfiles.com/file/29330/Peanuts-Update.iso/OpenStep/unix/developer/debugging/class-dump.2.1.1.m.NIS.bs.tgz (68069) | 2f5f458e261aaceffc9b8ecb799286687be35e4ace30eed2f9a033612aa3aefd | GPL | Copy the binary | `/usr/local/bin/class-dump` | works | Dumps the classes of XS3mod. |
+| Emacs for NeXTstep 4.20a1 (GNU Emacs 19.34) | Editor | https://ftp.nice.ch/pub/next/unix/editor/Emacs_for_NeXTstep.4.20a1.NIHS.b.tar.gz (9065407) | a848ba15f90213ea784ab3cfeec7b161d633295a93a146787b2788e45cb32108 | GPL | Package payload into `/LocalApps`, then the package post_install (dump and links), then a wrapper | `/LocalApps/Emacs.app`, links in `/usr/local/bin` | fails (GUI); `emacs -batch` works | The dump (`temacs ... dump`) stops with "Memory fault". The wrapper `apps/emacs-wrapper.sh` (sha256 ae5abdfdf8ccde00ad71b7cff4c7193353b15aa4427c610353a4493192d6e6c1) runs the undumped temacs. Batch mode opens and reads files. The Emacs.app window does not open. Terminal mode is not tested. Opt-in item. |
+| Create 5.2.1 (Stone Design) | Drawing | https://fsck.technology/software/NeXT/next.68k.org%20Archive/otto/html/pub/StoneDesign/OpenStep/Create.5.2.1.m.NIS.b.tar.gz (7533190) | aaf7158ebff50ab3f08c3df1466b6e919fd5baa80f16df3f3ef5543b69706d4e | Commercial. Runs as a demo without a licence. No serial was used. | Package payload into `/LocalApps` | `/LocalApps/Create.app` | launches | At start it shows "License Limit Exceeded" with Quit, Demo, New License. |
+| OmniWeb 3.1rc2a | Web browser | https://fsck.technology/software/NeXT/next.68k.org%20Archive/otto/html/openstep.se/resources/files/mirrors/omnigroup/OpenStep/OmniWeb-3.1rc2a-OSM-NIS.gnutar.gz (4904946) | b2bfeed633947a9260dbd444e19643669caf7daba8e218fdc46acd5756108dbd | Omni free single-user licence (file in the bundle) | gnutar into `/LocalApps` | `/LocalApps/OmniWeb.app` | launches | The window and a JavaScript alpha warning open. No page load was tested. |
+| XS3mod 1.1 | Audio player (MOD, S3M, XM, IT, MPEG audio) | https://ftp.nice.ch/pub/next/audio/player/XS3mod.1.1.NI.b.tar.gz (1181079) | 16cc5d121676b022ef431f7164fd2694b009251eff3c59320e72a12d1f8a7478 | Free beta (README) | gnutar into `/LocalApps` | `/LocalApps/XS3mod.app` | works | Plays the sample `XS3mod.app/anne-sop.xm` through SB16. One kernel hang occurred at Stop while QEMU `wavcapture` recorded. A second run without `wavcapture` (play, pause, quit) had no hang. |
+| MPEGPlay 2.6 | Video player | https://ftp.nice.ch/pub/next/graphics/movie/MPEGPlay.2.6.NIHS.b.tar.gz (180172) | 4aeb73bbf4d8b8b1aaf161fb51ed2d5a2b9fbb8b1b263a227f66fe65c33af231 | Free, GNU terms (Info text) | gnutar into `/LocalApps` | `/LocalApps/MPEG_Play.app` | works | Plays `hula_small.mpg` (160x120 MPEG-1). Open files with Command-O. |
+| Movie 3.0 | Video player | https://ftp.nice.ch/pub/next/graphics/movie/Movie.3.0.NIHS.bs.tar.gz (3694801) | 47bac86eff81b46673cb90732408874abd8d681c7782a657e0ca1526206ce251 | Free ("Copyright: none", README) | gnutar into `/LocalApps` | `/LocalApps/Movie.app` | launches | The process starts and the dock icon shows. Opening a file was not tested. |
+| Sample files | Media samples | from the Movie archive (above) and XS3mod archive | see the two rows above | as the parent archive | gnutar (part of item `movie`) | `/usr/local/share/sw-samples/hula_small.mpg`, `objects.mpeg`; XM in `/LocalApps/XS3mod.app/anne-sop.xm` | works | MPEG-1 clips and an XM module. |
+| NeXTdoom 1.2 | Game | https://fsck.technology/software/NeXT/next.68k.org%20Archive/otto/html/openstep.se/resources/files/mirrors/games/id/NeXTdoom1_2.tar.gz (2156333) | 2f67c2a3d39be2ac7076961c863a35e2477696eabb9e2830dd7ef733af439091 | id Software shareware (doom1.wad is the shareware episode) | gnutar into `/LocalApps` | `/LocalApps/Doom.app` | works | Fat binary (m68k, i486). The demo plays in a small "VGA Console" window. It uses 100% CPU. |
+
+## Sound result
+
+- QEMU: `vm/start` now takes `OPENSTEP_SOUND=1`. It uses `-audiodev coreaudio,id=audio0 -device sb16,audiodev=audio0,iobase=0x220,irq=5,dma=1,dma16=5`. Without it, the audio device is `none`. `run-patched.sh` (user's VM) already uses CoreAudio with the same sb16 defaults.
+- The driver loads at boot: "SoundBlaster16 hardware version is 4.5", "SoundBlaster16 at dma channels 1 and 5 irq 5".
+- `sndplay /NextLibrary/Sounds/Basso.snd` returns 0. QEMU `wavcapture` recorded 3769 non-zero samples (peak 19596) for a 3776-sample sound. So the guest audio reaches the QEMU audio output.
+- XS3mod played an XM module for about 15 s: the capture has non-zero samples (peak 12672).
+- An interrupted `sndplay` (kill after 1 s) did not hang the guest.
+- One kernel hang: XS3mod Stop, while `wavcapture` ran. The CPU looped at CPL 0. A QEMU `system_reset` recovered the VM. It did not occur again without `wavcapture`. Cause not found.
+
+## X11 result
+
+- Xnext.app starts as user `me`. Its X screen is 800x600, 24 bit.
+- `~/.xinitrc` (csh) started `xclock` and `xterm`. Both drew in the Xnext window. The xterm shows the prompt `openstep>`.
+- Xnext shows a shareware licence panel at each start.
+- Test `.xinitrc`:
+
+```
+sleep 3
+setenv DISPLAY localhost:0.0
+/usr/X11R6.3/bin/xclock -geometry 160x160+40+40 &
+/usr/X11R6.3/bin/xterm -geometry 80x24+220+40 &
+```
+
+## Checks on the Mac
+
+- Each archive was listed before unpacking. No entry has an absolute path or `..`.
+- Symbolic links: cvs, perl and rcs have a link `X.pkg/X.tar.Z -> /tmp/##gzip_package##X.tar.Z` (the gzip_package installer trick). Emacs has two relative links inside Emacs.app. The install does not follow them.
+- i386 slices (`lipo -info`, `file`): Xnext, X11 clients and libraries, Python, Gdbm, Perl (i486), CVS, RCS, class-dump (i486), Create (i486), OmniWeb, XS3mod, MPEGPlay, Movie (i486), Doom (i486).
+- No code from the archives ran on the Mac.
+
+## Not done
+
+- SoundBlaster16 package: not installed, because the base system has the same driver.
+- Emacs GUI: the dump crashes. A fix needs a debug of `unexec` on this system.
+- Terminal Emacs, OmniWeb page load and Movie.app playback: not tested.
+- Files that gnutar unpacks as root keep the archive owner (uids 100, 3013, 9274). Modes are world-readable.
+
+## Trial method (build VM)
+
+- `./guest` runs in a different Mach bootstrap than the desktop. `open` fails ("can't open connection to Workspace").
+- A small root helper, `deskrun PID USER CMD`, copies the bootstrap port of the Workspace of `me` (same method as nxpbsync in openstep-clipsync). Then GUI apps reach the WindowServer. The source is `apps/deskrun.c`. The install script does not need it.
+- Screenshots came from QEMU `screendump`.

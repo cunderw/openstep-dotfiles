@@ -26,6 +26,11 @@ Shell setup and a cron job runner for an OPENSTEP 4.2 (Intel) guest.
 | `sshd/setup.sh` | Sets up the OpenSSH server in the guest (host keys, `sshd` user, boot start, key login). See `sshd/README.md`. |
 | `termcap/modern-terms.cap` | Termcap entries for modern terminal names, for example `xterm-256color`, `screen-256color`, `tmux-256color` and `xterm-kitty`. |
 | `apps/install-netsurf.sh` | Mac script. It installs the prebuilt NetSurf browser in the guest (see below). |
+| `apps/archive-software.md` | Archive software tested in a build VM (X11, Python, Perl, players, Doom and others): sources, sha256, licences, results. |
+| `apps/install-archive-software.sh` | Mac script. It installs those items in a guest from downloaded archives. It is idempotent. |
+| `apps/archive-software-urls.txt` | The download list (`ITEM URL`) for `install-archive-software.sh`. |
+| `apps/emacs-wrapper.sh` | Emacs start wrapper. The Emacs dump crashes on this system, so the wrapper runs the undumped `temacs`. |
+| `apps/deskrun.c` | Root helper for tests: runs a command as a user in the desktop Mach bootstrap, so GUI apps reach the WindowServer. |
 | `bin/uname` | A small `uname` in plain `sh`. The guest has none. It reads `hostinfo`, `hostname` and `/usr/lib/NextStep/software_version`. Options: `-a -s -n -r -v -m -p`. `-m` and `-p` give `i386`. Install it as `/usr/local/bin/uname`, mode 755. |
 | `bin/neofetch` | neofetch 7.1.0, patched for OPENSTEP (see below). |
 | `patches/neofetch-openstep.diff` | The patch, as a diff against neofetch 7.1.0. |
