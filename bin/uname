@@ -1,0 +1,60 @@
+#!/bin/sh
+# uname for OPENSTEP 4.2. The system has none.
+# Values come from hostinfo, hostname and /usr/lib/NextStep/software_version.
+# Plain /bin/sh: no functions, no printf, no cut, no grep -q.
+
+PATH=$PATH:/usr/etc:/usr/ucb:/usr/bin:/bin:/usr/local/bin
+export PATH
+
+usage="usage: uname [-amnprsv]"
+s=0; n=0; r=0; v=0; m=0; p=0; any=0
+
+# "for a" with no list: old /bin/sh gives "$@" one empty word when there are no arguments.
+for a do
+    case "$a" in
+        -?*) ;;
+        *) echo "uname: bad argument: $a" >&2; echo "$usage" >&2; exit 1 ;;
+    esac
+    for c in `echo "x$a" | sed -e 's/^x-//' -e 's/./& /g'`; do
+        case "$c" in
+            a) s=1; n=1; r=1; v=1; m=1 ;;
+            s) s=1 ;;
+            n) n=1 ;;
+            r) r=1 ;;
+            v) v=1 ;;
+            m) m=1 ;;
+            p) p=1 ;;
+            *) echo "uname: illegal option -- $c" >&2; echo "$usage" >&2; exit 1 ;;
+        esac
+        any=1
+    done
+done
+[ $any = 0 ] && s=1
+
+out=""
+
+if [ $s = 1 ]; then
+    out="$out OPENSTEP"
+fi
+if [ $n = 1 ]; then
+    out="$out `hostname`"
+fi
+if [ $r = 1 ]; then
+    rel=`awk '/^OPENSTEP [0-9]/ { print $2; exit }' /usr/lib/NextStep/software_version 2>/dev/null`
+    [ -z "$rel" ] && rel=`hostinfo 2>/dev/null | sed -e '/NeXT Mach [0-9]/!d' -e 's/^.*NeXT Mach //' -e 's/:.*//' -e 1q'`
+    out="$out ${rel:-4.2}"
+fi
+if [ $v = 1 ]; then
+    ver=`hostinfo 2>/dev/null | sed -e '/NeXT Mach [0-9]/!d' -e 's/^[^N]*//' -e 1q'`
+    out="$out ${ver:-NeXT Mach}"
+fi
+# -m stays i386: build scripts expect it.
+if [ $m = 1 ]; then
+    out="$out i386"
+fi
+if [ $p = 1 ]; then
+    out="$out i386"
+fi
+
+echo $out | sed -e 's/^ *//'
+exit 0
