@@ -22,6 +22,8 @@ Shell setup and a cron job runner for an OPENSTEP 4.2 (Intel) guest.
 | `pkg/jobs/bash.sh` | Example job: build bash with [openstep-pkg](https://github.com/turbolent/openstep-pkg). |
 | `install.sh` | Installs the files above in the guest. |
 
+Fixes for this setup go to the fork https://github.com/cunderw/openstep-pkg.
+
 The prompt colours need an ANSI terminal: a Mac terminal (telnet, ssh, the guest PTY) or an xterm-compatible guest terminal.
 OPENSTEP Terminal.app shows a plain prompt.
 
