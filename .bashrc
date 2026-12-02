@@ -14,15 +14,25 @@ shopt -s histappend checkwinsize cmdhist
 
 # GNU tools: use them when /usr/local/bin has them. Fall back to the OPENSTEP tools.
 # Each test reads the first line of "--version". The OPENSTEP ls and grep print no GNU line.
+# coreutils 5.0 prints "ls (coreutils) 5.0", without the word GNU.
 case "`ls --version /dev/null 2>&1 | sed 1q`" in
-  *GNU*)
+  *GNU*|*coreutils*)
     alias ls='ls --color=auto'
-    type dircolors >/dev/null 2>&1 && eval "`dircolors -b`" ;;
+    # dircolors 5.0 does not know TERM=xterm-256color and gives an empty LS_COLORS.
+    # In that case, use the xterm colour set.
+    if type dircolors >/dev/null 2>&1; then
+      __dc=`dircolors -b`
+      case $__dc in *"LS_COLORS='';"*) __dc=`TERM=xterm dircolors -b` ;; esac
+      eval "$__dc"
+      unset __dc
+    fi ;;
   *) alias ls='ls -F' ;;
 esac
 case "`grep --version </dev/null 2>&1 | sed 1q`" in
   *GNU*) alias grep='grep --color=auto' ;;
 esac
+# The GNU tar package installs as gnutar. The OPENSTEP /bin/tar stays for scripts.
+type gnutar >/dev/null 2>&1 && alias tar=gnutar
 alias ll='ls -l'
 alias la='ls -A'
 alias ..='cd ..'

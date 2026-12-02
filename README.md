@@ -88,9 +88,11 @@ NetSurf uses the DNS settings of the system. If every site reports "could not re
 - **History.** 10000 lines. `HISTCONTROL=ignoreboth` drops duplicates and lines that start with a space.
   `histappend` and `history -a` in `PROMPT_COMMAND` write each command at once. Parallel shells share the history.
 - **Aliases.** `ll`, `la`, `..` and `...`.
-- **GNU tools.** At shell start, `.bashrc` runs `ls --version` and `grep --version`. If the output says GNU,
-  it sets `ls --color=auto` and `grep --color=auto`. It also runs `dircolors -b` when `dircolors` exists.
+- **GNU tools.** At shell start, `.bashrc` runs `ls --version` and `grep --version`. If the output says GNU
+  (or `coreutils` for ls 5.0), it sets `ls --color=auto` and `grep --color=auto`. It also runs `dircolors -b` when `dircolors` exists.
+  dircolors 5.0 does not know `TERM=xterm-256color` and gives an empty `LS_COLORS`. Then `.bashrc` runs it again with `TERM=xterm`.
   If GNU `ls` is not present, `ls` is an alias for `ls -F`.
+  If `gnutar` (GNU tar 1.15.1 from openstep-pkg) exists, `tar` is an alias for `gnutar` in interactive shells.
 - **Git branch.** If `git` is in `PATH`, the prompt shows the branch in yellow after the directory.
   The prompt reads `.git/HEAD` in each directory up to `/`. It never starts `git`, because a process start is slow in the guest.
   A detached HEAD shows seven characters of the commit. A worktree or a submodule (`.git` is a file) also works.
