@@ -18,7 +18,10 @@ root=no
 # List of SOURCE TARGET MODE.
 set -- .bashrc "$dst/.bashrc" 644 .bash_profile "$dst/.bash_profile" 644
 if [ $root = yes ]; then
-  mkdir -p /usr/local/var/pkg || exit 1
+  # OPENSTEP mkdir has no -p.
+  for d in /usr/local /usr/local/var /usr/local/var/pkg; do
+    [ -d $d ] || mkdir $d || exit 1
+  done
   set -- "$@" pkg/runonce.sh /usr/local/var/pkg/runonce.sh 755
 fi
 

@@ -8,7 +8,7 @@ Shell setup and a cron job runner for an OPENSTEP 4.2 (Intel) guest.
 |---|---|
 | [openstep-qemu-env](https://github.com/cunderw/openstep-qemu-env) | QEMU start scripts and the `guest` control script. |
 | [openstep-xtools](https://github.com/cunderw/openstep-xtools) | Cross toolchain (clang on the Mac, assembler and linker in the guest). |
-| [openstep-claude](https://github.com/cunderw/openstep-claude) | Claude Code on OPENSTEP. It contains the `claude` launcher (`install/claude`). |
+| [openstep-claude](https://github.com/cunderw/openstep-claude) | Claude Code on OPENSTEP. It contains the `claude` launcher (`tools/claude`). |
 | [openstep-dotfiles](https://github.com/cunderw/openstep-dotfiles) | This repository. |
 
 ## Content
