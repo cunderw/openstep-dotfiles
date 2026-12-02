@@ -25,6 +25,7 @@ Shell setup and a cron job runner for an OPENSTEP 4.2 (Intel) guest.
 | `pkg/jobs/bash.sh`, `pkg/jobs/openssh.sh` | Example jobs: build bash or OpenSSH with [openstep-pkg](https://github.com/turbolent/openstep-pkg). |
 | `sshd/setup.sh` | Sets up the OpenSSH server in the guest (host keys, `sshd` user, boot start, key login). See `sshd/README.md`. |
 | `termcap/modern-terms.cap` | Termcap entries for modern terminal names, for example `xterm-256color`, `screen-256color`, `tmux-256color` and `xterm-kitty`. |
+| `apps/install-netsurf.sh` | Mac script. It installs the prebuilt NetSurf browser in the guest (see below). |
 | `install.sh` | Installs the files above in the guest. |
 
 Fixes for this setup go to the fork https://github.com/cunderw/openstep-pkg.
@@ -55,6 +56,27 @@ As root, it also copies `runonce.sh` to `/usr/local/var/pkg/` and adds `pkg/cron
 It makes a copy of `/usr/lib/crontab` first.
 As root, it also unpacks the bash-completion archive, if it is in the current directory (see above).
 As root, it also adds the termcap entries (see below).
+
+## NetSurf web browser
+
+`apps/install-netsurf.sh` installs a prebuilt NetSurf 3.12 development build in the guest.
+turbolent made the OPENSTEP port: https://github.com/turbolent/netsurf-openstep. NetSurf is free software under the GPL.
+This repository does not hold the binary.
+
+1. Start the guest.
+2. On the Mac, run `sh apps/install-netsurf.sh /path/to/guest`. The path is the `guest` script of openstep-qemu-env.
+   You can set the environment variable `GUEST` instead.
+3. The script downloads the release archive and checks a pinned SHA-256 value.
+4. The script checks that the archive has no absolute path and no `..`.
+5. The script copies the archive into the guest and unpacks `NetSurf.app` into `/LocalApps`. It sets the modes (directories and the program 755, other files 644).
+6. In Workspace Manager, open `/LocalApps/NetSurf.app`.
+
+The app has its own fonts and CA certificates. It needs no compiler and no library in `/usr/local`.
+
+NetSurf uses the DNS settings of the system. If every site reports "could not resolve hostname":
+
+1. Create `/etc/resolv.conf` with a reachable name server. For the QEMU user network, write `nameserver 10.0.2.3`.
+2. Send `SIGHUP` to the process in `/etc/lookupd.pid`.
 
 ## Shell features
 
