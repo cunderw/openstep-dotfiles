@@ -26,6 +26,8 @@ Shell setup and a cron job runner for an OPENSTEP 4.2 (Intel) guest.
 | `sshd/setup.sh` | Sets up the OpenSSH server in the guest (host keys, `sshd` user, boot start, key login). See `sshd/README.md`. |
 | `termcap/modern-terms.cap` | Termcap entries for modern terminal names, for example `xterm-256color`, `screen-256color`, `tmux-256color` and `xterm-kitty`. |
 | `apps/install-netsurf.sh` | Mac script. It installs the prebuilt NetSurf browser in the guest (see below). |
+| `bin/neofetch` | neofetch 7.1.0, patched for OPENSTEP (see below). |
+| `patches/neofetch-openstep.diff` | The patch, as a diff against neofetch 7.1.0. |
 | `install.sh` | Installs the files above in the guest. |
 
 Fixes for this setup go to the fork https://github.com/cunderw/openstep-pkg.
@@ -157,6 +159,34 @@ The crontab line uses the NeXT format: five time fields, the user, then the comm
 ```
 * * * * *	root /bin/sh /usr/local/var/pkg/runonce.sh
 ```
+
+## neofetch
+
+`bin/neofetch` is [neofetch](https://github.com/dylanaraps/neofetch) 7.1.0 (MIT licence, Dylan Araps) with a patch for OPENSTEP 4.2.
+`patches/neofetch-openstep.diff` holds the patch. Apply it to the 7.1.0 script with `patch`.
+
+Install it in the guest as root. Do not use `mkdir -p` in the guest: it makes a directory named `-p`.
+
+```
+./guest put bin/neofetch /tmp/neofetch
+./guest 'mv /tmp/neofetch /usr/local/bin/neofetch; chown root /usr/local/bin/neofetch; chmod 755 /usr/local/bin/neofetch'
+```
+
+Run `neofetch`. Use an ANSI terminal (StepTTY, telnet or ssh) for the colours.
+
+What the patch changes:
+
+- **OS detection.** The guest has no `uname`. `hostinfo` supplies the kernel version, the CPU and the memory. The OS name comes from `/usr/lib/NextStep/software_version`.
+- **Fields.** OS, Host, Kernel, Uptime, Packages, Shell, Terminal, CPU and Memory. Memory used is the `vm_stat` active and wired pages (8192 bytes each).
+- **Packages.** It counts the entries in `/usr/local/var/pkg/db/installed`. Only root can read this directory. For other users the line does not show.
+- **Terminal.** It shows `$TERM_PROGRAM`, or `$TERM` if that is empty. A login shell without a tty has no `$TERM`.
+- **Logo.** A plain cube in magenta, yellow and green. It has the name `openstep`.
+- **Skipped fields.** Resolution, DE, WM, theme, icons, font and GPU. OPENSTEP has no source for them.
+- **Guest bash.** The guest bash 3.2.57 has no `[[ =~ ]]` and no `< <(...)`. The parser stops at them, so the patch replaces each use.
+- **Shebang.** `/usr/bin/env` does not exist. The first line is `#!/usr/local/bin/bash`.
+- **mkdir.** The script calls `/usr/local/bin/mkdir -p` (GNU) on OPENSTEP.
+
+A run takes less than one second in the guest.
 
 ## Notes on the OPENSTEP shell
 

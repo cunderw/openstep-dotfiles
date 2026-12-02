@@ -1,0 +1,343 @@
+--- a/neofetch
++++ b/neofetch
+@@ -1,4 +1,4 @@
+-#!/usr/bin/env bash
++#!/usr/local/bin/bash
+ # vim: noai:ts=4:sw=4:expandtab
+ # shellcheck source=/dev/null
+ # shellcheck disable=2009
+@@ -9,6 +9,9 @@
+ # The MIT License (MIT)
+ #
+ # Copyright (c) 2015-2020 Dylan Araps
++#
++# Patched for OPENSTEP 4.2 (NeXT Mach, Intel): see the OPENSTEP case in each
++# get_* function. The patch needs bash 3.2 and the stock OPENSTEP tools.
+ #
+ # Permission is hereby granted, free of charge, to any person obtaining a copy
+ # of this software and associated documentation files (the "Software"), to deal
+@@ -923,6 +926,7 @@
+     # just the output of "uname -s".
+     case $kernel_name in
+         Darwin)   os=$darwin_name ;;
++        NeXTMach) os=OPENSTEP ;;
+         SunOS)    os=Solaris ;;
+         Haiku)    os=Haiku ;;
+         MINIX)    os=MINIX ;;
+@@ -1172,6 +1176,10 @@
+ 
+         Haiku)
+             distro=Haiku
++        ;;
++
++        OPENSTEP)
++            distro=$openstep_name
+         ;;
+ 
+         AIX)
+@@ -1209,6 +1217,10 @@
+ 
+ get_model() {
+     case $os in
++        OPENSTEP)
++            model=$(hostname)
++        ;;
++
+         Linux)
+             if [[ -d /system/app/ && -d /system/priv-app ]]; then
+                 model="$(getprop ro.product.brand) $(getprop ro.product.model)"
+@@ -1356,7 +1368,7 @@
+ 
+ get_kernel() {
+     # Since these OS are integrated systems, it's better to skip this function altogether
+-    [[ $os =~ (AIX|IRIX) ]] && return
++    [[ $os == AIX || $os == IRIX ]] && return
+ 
+     # Haiku uses 'uname -v' and not - 'uname -r'.
+     [[ $os == Haiku ]] && {
+@@ -1368,6 +1380,11 @@
+     [[ $os == Windows ]] && {
+         kernel=$(wmic os get Version)
+         kernel=${kernel/Version}
++        return
++    }
++
++    [[ $os == OPENSTEP ]] && {
++        kernel="NeXT Mach $kernel_version"
+         return
+     }
+ 
+@@ -1377,7 +1394,7 @@
+     esac
+ 
+     # Hide kernel info if it's identical to the distro info.
+-    [[ $os =~ (BSD|MINIX) && $distro == *"$kernel_name"* ]] &&
++    [[ ( $os == BSD || $os == MINIX ) && $distro == *"$kernel_name"* ]] &&
+         case $distro_shorthand in
+             on|tiny) kernel=$kernel_version ;;
+             *)       unset kernel ;;
+@@ -1427,6 +1444,24 @@
+ 
+         Haiku)
+             s=$(($(system_time) / 1000000))
++        ;;
++
++        OPENSTEP)
++            # uptime prints "up 3:13," or "up 1 day, 3:13," or "up 45 mins,".
++            t=$(uptime | sed 's/.* up *//; s/, *[0-9]* user.*//')
++            s=0
++            while [[ $t ]]; do
++                f=${t%%,*}
++                [[ $t == *,* ]] && t=${t#*,} || t=
++                f=${f# }
++                case $f in
++                    *day*)  s=$((s + ${f%% *} * 86400)) ;;
++                    *:*)    s=$((s + 10#${f%%:*} * 3600 + 10#${f#*:} * 60)) ;;
++                    *hr*)   s=$((s + ${f%% *} * 3600)) ;;
++                    *min*)  s=$((s + ${f%% *} * 60)) ;;
++                    *sec*)  s=$((s + ${f%% *})) ;;
++                esac
++            done
+         ;;
+     esac
+ 
+@@ -1486,6 +1521,14 @@
+     }
+ 
+     case $os in
++        OPENSTEP)
++            # openstep-pkg keeps one entry per installed package.
++            manager=openstep-pkg
++            shopt -s nullglob
++            dir /usr/local/var/pkg/db/installed/*
++            shopt -u nullglob
++        ;;
++
+         Linux|BSD|"iPhone OS"|Solaris)
+             # Package Manager Programs.
+             has kiss       && tot kiss l
+@@ -1638,7 +1681,7 @@
+             shell+=${BASH_VERSION/-*}
+         ;;
+ 
+-        sh|ash|dash|es) ;;
++        sh|ash|dash|es|csh) ;;
+ 
+         *ksh)
+             shell+=$("$SHELL" -c "printf %s \"\$KSH_VERSION\"")
+@@ -2068,6 +2111,11 @@
+ 
+ get_cpu() {
+     case $os in
++        OPENSTEP)
++            cpu=$openstep_cpu
++            cores=$openstep_cpus
++        ;;
++
+         "Linux" | "MINIX" | "Windows")
+             # Get CPU name.
+             cpu_file="/proc/cpuinfo"
+@@ -2097,7 +2145,8 @@
+ 
+             # Select the right temperature file.
+             for temp_dir in /sys/class/hwmon/*; do
+-                [[ "$(< "${temp_dir}/name")" =~ (coretemp|fam15h_power|k10temp) ]] && {
++                temp_name=$(< "${temp_dir}/name")
++                [[ $temp_name == *coretemp* || $temp_name == *fam15h_power* || $temp_name == *k10temp* ]] && {
+                     temp_dirs=("$temp_dir"/temp*_input)
+                     temp_dir=${temp_dirs[0]}
+                     break
+@@ -2501,7 +2550,7 @@
+         "Windows")
+             while read -r line; do
+                 prin "${subtitle:+${subtitle}${gpu_name}}" "$(trim "$line")"
+-            done < <(wmic path Win32_VideoController get caption)
++            done <<< "$(wmic path Win32_VideoController get caption)"
+ 
+             gpu=${gpu//Caption}
+         ;;
+@@ -2536,6 +2585,13 @@
+ 
+ get_memory() {
+     case $os in
++        OPENSTEP)
++            # vm_stat counts 8192 byte pages. Used = active + wired.
++            mem_total=$openstep_mem
++            mem_used=$(vm_stat | awk '/^Pages (active|wired)/ {n += $NF + 0}
++                                      END {print int(n * 8 / 1024)}')
++        ;;
++
+         "Linux" | "Windows")
+             # MemUsed = Memtotal + Shmem - MemFree - Buffers - Cached - SReclaimable
+             # Source: https://github.com/KittyKatt/screenFetch/issues/386#issuecomment-249312716
+@@ -3162,6 +3218,7 @@
+     [[ "$TERM" == "tw52" || "$TERM" == "tw100" ]] && term="TosWin2"
+     [[ "$SSH_CONNECTION" ]] && term="$SSH_TTY"
+     [[ "$WT_SESSION" ]]     && term="Windows Terminal"
++    [[ $os == OPENSTEP ]]   && term=${TERM_PROGRAM:-$TERM}
+ 
+     # Check $PPID for terminal emulator.
+     while [[ -z "$term" ]]; do
+@@ -3493,7 +3550,7 @@
+ 
+         conemu-*)
+             # Could have used `eval set -- "$ConEmuArgs"` instead for arg parsing.
+-            readarray -t ce_arg_list < <(xargs -n1 printf "%s\n" <<< "${ConEmuArgs-}")
++            readarray -t ce_arg_list <<< "$(xargs -n1 printf "%s\n" <<< "${ConEmuArgs-}")"
+ 
+             for ce_arg_idx in "${!ce_arg_list[@]}"; do
+                 # Search for "-LoadCfgFile" arg
+@@ -3724,7 +3781,7 @@
+ get_public_ip() {
+     if type -p dig >/dev/null; then
+         public_ip="$(dig +time=1 +tries=1 +short myip.opendns.com @resolver1.opendns.com)"
+-       [[ "$public_ip" =~ ^\; ]] && unset public_ip
++       [[ "$public_ip" == \;* ]] && unset public_ip
+     fi
+ 
+     if [[ -z "$public_ip" ]] && type -p drill >/dev/null; then
+@@ -3871,7 +3928,7 @@
+ }
+ 
+ print_ascii() {
+-    if [[ -f "$image_source" && ! "$image_source" =~ (png|jpg|jpeg|jpe|svg|gif) ]]; then
++    if [[ -f "$image_source" && ! "$image_source" == *png* && ! "$image_source" == *jpg* && ! "$image_source" == *jpe* && ! "$image_source" == *svg* && ! "$image_source" == *gif* ]]; then
+         ascii_data="$(< "$image_source")"
+     elif [[ "$image_source" == "ascii" || $image_source == auto ]]; then
+         :
+@@ -4181,7 +4238,7 @@
+     esac
+ 
+     # Create the thumbnail dir if it doesn't exist.
+-    mkdir -p "${thumbnail_dir:=${XDG_CACHE_HOME:-${HOME}/.cache}/thumbnails/neofetch}"
++    mkdir_p "${thumbnail_dir:=${XDG_CACHE_HOME:-${HOME}/.cache}/thumbnails/neofetch}"
+ 
+     if [[ ! -f "${thumbnail_dir}/${image_name}" ]]; then
+         # Get image size so that we can do a better crop.
+@@ -4347,6 +4404,11 @@
+ 
+     # Make sure that $prin is unset.
+     unset -v prin
++
++    # OPENSTEP has no source for these fields.
++    [[ $os == OPENSTEP ]] && case ${2:-$1} in
++        de|wm|wm_theme|theme|icons|term_font|gpu|resolution) return ;;
++    esac
+ 
+     # Call the function.
+     "get_${2:-$1}"
+@@ -4573,7 +4635,7 @@
+         config_file="${XDG_CONFIG_HOME}/neofetch/config.conf"
+ 
+         # The config file doesn't exist, create it.
+-        mkdir -p "${XDG_CONFIG_HOME}/neofetch/"
++        mkdir_p "${XDG_CONFIG_HOME}/neofetch/"
+         printf '%s\n' "$config" > "$config_file"
+     fi
+ }
+@@ -4599,11 +4661,19 @@
+ 
+ cache() {
+     if [[ "$2" ]]; then
+-        mkdir -p "${cache_dir}/neofetch"
++        mkdir_p "${cache_dir}/neofetch"
+         printf "%s" "${1/*-}=\"$2\"" > "${cache_dir}/neofetch/${1/*-}"
+     fi
+ }
+ 
++mkdir_p() {
++    if [[ $os == OPENSTEP ]]; then
++        /usr/local/bin/mkdir -p "$@"
++    else
++        mkdir -p "$@"
++    fi
++}
++
+ get_cache_dir() {
+     case $os in
+         "Mac OS X"|"macOS") cache_dir="/Library/Caches" ;;
+@@ -4650,7 +4720,7 @@
+             padding=${xrdb/*internalBorder:}
+             padding=${padding/$'\n'*}
+ 
+-            [[ $padding =~ ^[0-9]+$ ]] ||
++            [[ $padding && ! ${padding//[0-9]} ]] ||
+                 padding=
+         ;;
+     esac
+@@ -4669,6 +4739,47 @@
+ }
+ 
+ cache_uname() {
++    # OPENSTEP: the system has no uname. Read hostinfo instead.
++    if type -p hostinfo >/dev/null 2>&1; then
++        hostinfo_out=$(hostinfo 2>/dev/null)
++        if [[ $hostinfo_out == *"NeXT Mach"* ]]; then
++            kernel_name=NeXTMach
++            kernel_machine=i386
++            openstep_cpus=1
++            while read -r line; do
++                case $line in
++                    *"NeXT Mach "[0-9]*)
++                        kernel_version=${line#*NeXT Mach }
++                        kernel_version=${kernel_version%%:*}
++                    ;;
++                    "Processor type: "*)
++                        openstep_cpu=${line#*\(}
++                        openstep_cpu=${openstep_cpu%\)*}
++                    ;;
++                    *" processors are physically"*|*" processor is physically"*)
++                        openstep_cpus=${line%% *}
++                    ;;
++                    "Primary memory available: "*)
++                        openstep_mem=${line#*: }
++                        openstep_mem=${openstep_mem%%.*}
++                    ;;
++                esac
++            done <<< "$hostinfo_out"
++
++            openstep_name="OPENSTEP $kernel_version"
++            if [[ -r /usr/lib/NextStep/software_version ]]; then
++                while read -r line; do
++                    [[ $line == "OPENSTEP "[0-9]* ]] && {
++                        read -r a b _ <<< "$line"
++                        openstep_name="$a $b"
++                        break
++                    }
++                done < /usr/lib/NextStep/software_version
++            fi
++            return
++        fi
++    fi
++
+     # Cache the output of uname so we don't
+     # have to spawn it multiple times.
+     IFS=" " read -ra uname <<< "$(uname -srm)"
+@@ -7351,6 +7462,27 @@
+ .-'"         "'-.
+  '-.__.   .__.-'
+        |_|
++EOF
++        ;;
++
++        "OPENSTEP"*)
++            set_colors 5 3 2
++            read -rd '' ascii_data <<'EOF'
++${c1}            ${c1}####
++         ${c1}##########
++     ${c1}##################
++  ${c1}########################
++${c2}##${c1}########################${c3}##
++${c2}#####${c1}##################${c3}#####
++${c2}#########${c1}##########${c3}#########
++${c2}############${c1}####${c3}############
++${c2}##############${c3}##############
++${c2}##############${c3}##############
++${c2}##############${c3}##############
++  ${c2}############${c3}############
++     ${c2}#########${c3}#########
++         ${c2}#####${c3}#####
++            ${c2}##${c3}##
+ EOF
+         ;;
+ 
