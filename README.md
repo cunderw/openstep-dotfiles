@@ -22,6 +22,7 @@ Shell setup and a cron job runner for an OPENSTEP 4.2 (Intel) guest.
 | `pkg/crontab.line` | The `/usr/lib/crontab` line that starts `runonce.sh` each minute as root. |
 | `pkg/jobs/bash.sh`, `pkg/jobs/openssh.sh` | Example jobs: build bash or OpenSSH with [openstep-pkg](https://github.com/turbolent/openstep-pkg). |
 | `sshd/setup.sh` | Sets up the OpenSSH server in the guest (host keys, `sshd` user, boot start, key login). See `sshd/README.md`. |
+| `termcap/modern-terms.cap` | Termcap entries for modern terminal names, for example `xterm-256color`, `screen-256color`, `tmux-256color` and `xterm-kitty`. |
 | `install.sh` | Installs the files above in the guest. |
 
 Fixes for this setup go to the fork https://github.com/cunderw/openstep-pkg.
@@ -50,6 +51,25 @@ The installed files belong to the user that runs `install.sh`. Run it as each us
 `install.sh` copies an old file to `NAME.bak` before it writes a new one. Files that are the same stay unchanged.
 As root, it also copies `runonce.sh` to `/usr/local/var/pkg/` and adds `pkg/crontab.line` to `/usr/lib/crontab`.
 It makes a copy of `/usr/lib/crontab` first.
+As root, it also adds the termcap entries (see below).
+
+## Termcap entries for modern terminals
+
+The OPENSTEP 4.2 termcap has no entry for `xterm-256color`. A Mac terminal sends this name in `TERM`.
+The login script of the guest runs `tset`. Without an entry, `tset` prints "Type xterm-256color unknown".
+
+`termcap/modern-terms.cap` adds one entry for each modern name. Each entry has `Co#256` and the 256-colour sequences.
+Each entry uses `tc=xterm` for the other capabilities. The old `screen` entry in the guest is a plain ANSI terminal, so the new `screen-256color` entry does not use it.
+`TERM` keeps its value. `tset` prints the second name of an entry, so each entry repeats its name.
+
+As root, `install.sh` does these steps:
+
+1. It reads the first name of each entry in `termcap/modern-terms.cap`.
+2. It skips each name that `/etc/termcap` already has.
+3. It copies `/etc/termcap` to `/etc/termcap.bak` (or `/etc/termcap.bak.<process id>`).
+4. It appends the new entries to `/etc/termcap`.
+
+A second run changes nothing.
 
 ## The cron job runner
 

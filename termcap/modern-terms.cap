@@ -1,0 +1,15 @@
+# modern-terms.cap: termcap entries for terminal names that OPENSTEP 4.2 does not know.
+# One entry uses one line. The first and second name are the same.
+# tset prints the second name, so the second name must be the TERM value that you keep.
+# The guest termcap has an xterm entry. Its old screen entry is a plain ANSI terminal.
+# Every entry here therefore uses tc=xterm.
+xterm-256color|xterm-256color|xterm-256color, 256 colours:Co#256:AF=\E[38;5;%dm:AB=\E[48;5;%dm:tc=xterm:
+xterm-color|xterm-color|xterm-color, 256 colours:Co#256:AF=\E[38;5;%dm:AB=\E[48;5;%dm:tc=xterm:
+screen-256color|screen-256color|screen-256color, 256 colours:Co#256:AF=\E[38;5;%dm:AB=\E[48;5;%dm:tc=xterm:
+tmux-256color|tmux-256color|tmux-256color, 256 colours:Co#256:AF=\E[38;5;%dm:AB=\E[48;5;%dm:tc=xterm:
+tmux|tmux|tmux, 256 colours:Co#256:AF=\E[38;5;%dm:AB=\E[48;5;%dm:tc=xterm:
+xterm-kitty|xterm-kitty|xterm-kitty, 256 colours:Co#256:AF=\E[38;5;%dm:AB=\E[48;5;%dm:tc=xterm:
+xterm-ghostty|xterm-ghostty|xterm-ghostty, 256 colours:Co#256:AF=\E[38;5;%dm:AB=\E[48;5;%dm:tc=xterm:
+ghostty|ghostty|ghostty, 256 colours:Co#256:AF=\E[38;5;%dm:AB=\E[48;5;%dm:tc=xterm:
+alacritty|alacritty|alacritty, 256 colours:Co#256:AF=\E[38;5;%dm:AB=\E[48;5;%dm:tc=xterm:
+wezterm|wezterm|wezterm, 256 colours:Co#256:AF=\E[38;5;%dm:AB=\E[48;5;%dm:tc=xterm:
