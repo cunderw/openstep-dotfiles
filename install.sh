@@ -3,6 +3,7 @@
 #   sh install.sh [HOME-DIRECTORY]     (default: $HOME)
 # As root it also installs the cron job runner in /usr/local/var/pkg and /usr/lib/crontab.
 # As root it also adds termcap entries for modern terminals to /etc/termcap.
+# As root it also unpacks bash-completion-1.3-openstep.tar.gz (see tools/fetch-bash-completion.sh) in /usr/local/share, if the file is here.
 # Old files are copied to NAME.bak (or NAME.bak.<process id> if NAME.bak exists) before overwrite.
 # OPENSTEP /bin/sh is an old Bourne shell. This script uses no functions, no $(...),
 # no printf, no cut and no grep -q.
@@ -17,7 +18,7 @@ root=no
 [ -w /usr/lib/crontab ] && root=yes
 
 # List of SOURCE TARGET MODE.
-set -- .bashrc "$dst/.bashrc" 644 .bash_profile "$dst/.bash_profile" 644
+set -- .bashrc "$dst/.bashrc" 644 .bash_profile "$dst/.bash_profile" 644 .inputrc "$dst/.inputrc" 644
 if [ $root = yes ]; then
   # OPENSTEP mkdir has no -p.
   for d in /usr/local /usr/local/var /usr/local/var/pkg; do
@@ -82,3 +83,23 @@ if [ -s $tmp ]; then
   echo "installed: termcap entries in /etc/termcap"
 fi
 rm -f $tmp
+
+# bash-completion 1.3 for bash 3.2. The Mac side makes the archive: sh tools/fetch-bash-completion.sh
+# .bashrc loads it from /usr/local/share/bash-completion. An existing directory stays unchanged.
+bc=bash-completion-1.3-openstep.tar.gz
+if [ -f /usr/local/share/bash-completion/bash_completion ]; then
+  echo "same: /usr/local/share/bash-completion exists"
+elif [ ! -f $bc ]; then
+  echo "skipped: no $bc here (bash completion is optional; see README)"
+else
+  here=`pwd`
+  if [ -d /usr/local/share/bash-completion-1.3 ]; then
+    echo "bash-completion: /usr/local/share/bash-completion-1.3 exists; remove it and run again"
+    exit 1
+  fi
+  ( cd /usr/local/share && gunzip -c "$here/$bc" | tar xf - ) || exit 1
+  mv /usr/local/share/bash-completion-1.3 /usr/local/share/bash-completion || exit 1
+  chown -R root /usr/local/share/bash-completion
+  chmod -R go+rX /usr/local/share/bash-completion
+  echo "installed: /usr/local/share/bash-completion"
+fi

@@ -16,7 +16,9 @@ Shell setup and a cron job runner for an OPENSTEP 4.2 (Intel) guest.
 
 | File | Function |
 |---|---|
-| `.bashrc` | Puts `/usr/local/bin` in `PATH`. Sets a two-line colour prompt: exit code, user, host, directory, time. |
+| `.bashrc` | Puts `/usr/local/bin` in `PATH`. Sets a two-line colour prompt: exit code, user, host, directory, git branch, time. Sets the history, the aliases and the bash-completion hook. Reads `~/.bashrc.local` last. |
+| `.inputrc` | Readline settings: Tab completion, history search on Up and Down, 8-bit characters. |
+| `tools/fetch-bash-completion.sh` | Mac script. It downloads bash-completion 1.3 and makes the archive for `install.sh`. |
 | `.bash_profile` | Login bash: reads `.profile`, then `.bashrc`. |
 | `pkg/runonce.sh` | Cron job runner. It runs `/usr/local/var/pkg/job.sh` one time. |
 | `pkg/crontab.line` | The `/usr/lib/crontab` line that starts `runonce.sh` each minute as root. |
@@ -51,7 +53,54 @@ The installed files belong to the user that runs `install.sh`. Run it as each us
 `install.sh` copies an old file to `NAME.bak` before it writes a new one. Files that are the same stay unchanged.
 As root, it also copies `runonce.sh` to `/usr/local/var/pkg/` and adds `pkg/crontab.line` to `/usr/lib/crontab`.
 It makes a copy of `/usr/lib/crontab` first.
+As root, it also unpacks the bash-completion archive, if it is in the current directory (see above).
 As root, it also adds the termcap entries (see below).
+
+## Shell features
+
+`.bashrc` reads only the `PATH` line in a non-interactive shell. The other settings are for interactive shells.
+
+- **History.** 10000 lines. `HISTCONTROL=ignoreboth` drops duplicates and lines that start with a space.
+  `histappend` and `history -a` in `PROMPT_COMMAND` write each command at once. Parallel shells share the history.
+- **Aliases.** `ll`, `la`, `..` and `...`.
+- **GNU tools.** At shell start, `.bashrc` runs `ls --version` and `grep --version`. If the output says GNU,
+  it sets `ls --color=auto` and `grep --color=auto`. It also runs `dircolors -b` when `dircolors` exists.
+  If GNU `ls` is not present, `ls` is an alias for `ls -F`.
+- **Git branch.** If `git` is in `PATH`, the prompt shows the branch in yellow after the directory.
+  The prompt reads `.git/HEAD` in each directory up to `/`. It never starts `git`, because a process start is slow in the guest.
+  A detached HEAD shows seven characters of the commit. A worktree or a submodule (`.git` is a file) also works.
+- **`~/.bashrc.local`.** Put your own settings in this file. `.bashrc` reads it last. `install.sh` never changes it.
+
+### Readline settings (`.inputrc`)
+
+bash 3.2 has readline 5.2. This version has no `colored-stats`, so `.inputrc` does not set it.
+
+- Tab ignores case, lists all matches on the first Tab, and adds `/` to a symbolic link to a directory.
+- Up and Down search the history for the text before the cursor.
+- `input-meta`, `output-meta` and `meta-flag` are on, and `convert-meta` is off. NeXTSTEP accented characters stay intact.
+- Case-insensitive completion works only for the last part of a path that readline completes itself.
+  It does not work for command names, and it does not work for completions that bash-completion generates.
+  Bash 3.2 compares those names with case.
+
+### bash-completion
+
+`.bashrc` loads bash-completion 1.3 from `/usr/local/share/bash-completion`. This is the last release for bash 3.2.
+The load adds about 0.6 s to the start of an interactive shell in the emulated guest (measured: 0.5 s without, 1.1 s with).
+This is below the 1 s limit, so `.bashrc` loads all 186 completion files. To load fewer, set `BASH_COMPLETION_DIR` to a directory with links to the files you want, before the load.
+
+The guest has no `uname`. `.bashrc` defines a function `uname` that answers `Darwin` only while bash-completion loads.
+The guest has no `MANPATH`, so `man` completes command names.
+
+bash-completion 1.3 has no git completion. If `git` is in `PATH`, `.bashrc` loads `git-completion.bash`
+from `/usr/local/share/git-core/contrib/completion/` or from `/usr/local/share/bash-completion/`, when the file exists there.
+
+This repository does not hold the bash-completion source. To install it:
+
+1. On the Mac, run `sh tools/fetch-bash-completion.sh`. It downloads the GitHub archive of tag 1.3 and checks a pinned SHA-256 value
+   (upstream publishes no checksum). It writes `bash-completion-1.3-openstep.tar.gz` in a format that the OPENSTEP `tar` reads.
+2. Copy the archive into the `openstep-dotfiles` directory in the guest.
+3. In the guest, run `sh install.sh` as root. It unpacks the archive to `/usr/local/share/bash-completion`.
+   Without the archive, `install.sh` skips this step, and `.bashrc` loads no completions.
 
 ## Termcap entries for modern terminals
 
