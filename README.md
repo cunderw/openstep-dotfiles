@@ -20,7 +20,8 @@ Shell setup and a cron job runner for an OPENSTEP 4.2 (Intel) guest.
 | `.bash_profile` | Login bash: reads `.profile`, then `.bashrc`. |
 | `pkg/runonce.sh` | Cron job runner. It runs `/usr/local/var/pkg/job.sh` one time. |
 | `pkg/crontab.line` | The `/usr/lib/crontab` line that starts `runonce.sh` each minute as root. |
-| `pkg/jobs/bash.sh` | Example job: build bash with [openstep-pkg](https://github.com/turbolent/openstep-pkg). |
+| `pkg/jobs/bash.sh`, `pkg/jobs/openssh.sh` | Example jobs: build bash or OpenSSH with [openstep-pkg](https://github.com/turbolent/openstep-pkg). |
+| `sshd/setup.sh` | Sets up the OpenSSH server in the guest (host keys, `sshd` user, boot start, key login). See `sshd/README.md`. |
 | `install.sh` | Installs the files above in the guest. |
 
 Fixes for this setup go to the fork https://github.com/cunderw/openstep-pkg.
