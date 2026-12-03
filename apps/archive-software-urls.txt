@@ -26,3 +26,9 @@ theshelf https://discmaster.textfiles.com/file/29330/Peanuts-Update.iso/OpenStep
 misckit https://discmaster.textfiles.com/file/29330/Peanuts-Update.iso/OpenStep/developer/resources/MiscKit.2.0.5.m.NIS.b.tgz
 omnifw https://fsck.technology/software/NeXT/next.68k.org%20Archive/otto/html/openstep.se/resources/files/mirrors/omnigroup/OpenStep/OmniFrameworks-1998G2-OSM-NIS.pkg.tar.gz
 iconkit https://discmaster.textfiles.com/file/29330/Peanuts-Update.iso/OpenStep/developer/resources/IconKit.4.2.1.m.NIS.b.tgz
+traveler https://ftp.nice.ch/pub/next/science/astronomy/Traveler.1.2.NI.b.gnutar.gz
+granulator https://ftp.nice.ch/pub/next/audio/apps/Granulator.1.3.I.b.tar.gz
+tree3d https://ftp.nice.ch/pub/next/graphics/3d/Tree3D.3.1.NIHSA.bs.tar.gz
+rsynth https://ftp.nice.ch/pub/next/unix/audio/rsynth.2.0.NIHS.b.tar.gz
+cmudict https://ftp.nice.ch/pub/next/unix/audio/rsynth-addon-cmudict.tar.gz
+eval https://ftp.nice.ch/pub/next/developer/apps/Eval.NIHS.bs.tar.gz

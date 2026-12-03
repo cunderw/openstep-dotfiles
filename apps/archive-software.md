@@ -19,8 +19,9 @@ STAGING=/path/to/staging apps/install-archive-software.sh /path/to/guest apps em
 - The script skips an item that is already installed. `FORCE=1` installs it again.
 - Run it only when the guest is idle. Reboot the guest after `sb16`.
 - The default list has the items with result "works": sb16 x11 python perl cvs rcs classdump mpegplay doom samples.
-- Opt-in items (name them on the command line): xs3mod omniweb movie create emacs resound omnipdf theshelf.
-- Small root disk: set `APPDIR=/LocalDisk/Apps X11DIR=/LocalDisk GUEST_TMP=/LocalDisk/tmp-sw`. The script then puts the
+- Opt-in items (name them on the command line): xs3mod omniweb movie create emacs resound omnipdf theshelf
+  traveler granulator tree3d rsynth eval.
+- Small root disk: set `APPDIR=/LocalDisk/Apps X11DIR=/LocalDisk GUEST_TMP=/LocalDisk/tmp-sw DICTDIR=/LocalDisk/lib/dict`. The script then puts the
   .app folders in APPDIR with a symbolic link in `/LocalApps` each, and X11R6.3 in X11DIR with links `/usr/X11R6.3` and `/usr/X11R6`.
   Workspace opens an app through the link at once. `open -a NAME` finds it only after the next login (Workspace restart).
   Emacs (opt-in) always goes to `/LocalApps`.
@@ -56,7 +57,12 @@ All sizes are in bytes.
 | TheShelf 0.3.3a | Workspace shelf tool | https://discmaster.textfiles.com/file/29330/Peanuts-Update.iso/OpenStep/tools/workspace/TheShelf.0.3.3a.m.NIS.bd.tgz (309678) | 7861e76faba124e68e223b551a11bfbf7a567bcdd2092a7e2e35f1dc29b7f082 | GPL (README) | gnutar into APPDIR | `APPDIR/TheShelf.app` (1176 KB) | works (opt-in, batch 2) | Needs MiscKit 2.0.5 and IconKit 4.2.1 (next rows). It opens a shelf panel across the bottom of the screen with the tabs Processes, Applications, Documents and Temporary; the Processes tab lists the running apps. |
 | MiscKit 2.0.5 frameworks | Library (for TheShelf) | https://discmaster.textfiles.com/file/29330/Peanuts-Update.iso/OpenStep/developer/resources/MiscKit.2.0.5.m.NIS.b.tgz (1293811) | 00a77d775ceead5d0b64a9fb5b7a3bf47f4c8074f8750b8569fa16f5acdd97ae | MiscKit licence (not stated in this binary archive) | gnutar; MiscFoundation, MiscSupport, MiscAppKit into `/LocalLibrary/Frameworks` (part of item `theshelf`) | `/LocalLibrary/Frameworks/Misc*.framework` (4762 KB) | works | MiscEOF is not installed (TheShelf does not use it). |
 | IconKit 4.2.1 framework | Library (for TheShelf) | https://discmaster.textfiles.com/file/29330/Peanuts-Update.iso/OpenStep/developer/resources/IconKit.4.2.1.m.NIS.b.tgz (135287) | 0dfad7de5eb0ee6816eac9113cb07922943d201be9860c2c9368e1655928e76e | Unclear. The 1997 port announcement says the original author did not give the source away explicitly. | gnutar into `/LocalLibrary/Frameworks` (part of item `theshelf`) | `/LocalLibrary/Frameworks/IconKit.framework` (492 KB) | works | The shelf bundles ApplicationTrayShelf and IconViewShelf link it. Without it, dyld stops TheShelf. |
-| Eval | Objective-C and PostScript evaluator (service) | https://ftp.nice.ch/pub/next/developer/apps/Eval.NIHS.bs.tar.gz (29376) | 134264dbe5acd4d75e0715c6ea00297d77ab350d5dbbec47f6a9604102dad3b7 | Not stated (Glen Diener, CCRMA; freely distributed) | not installed | none | fails | NEXTSTEP 3.x binary. gnutar skips every entry of this archive without an error; the NeXT `/bin/tar` reads it. The app launches. After a new login its services Eval/ObjC, Eval/PostScript and Eval/Show Transcript register, and Show Transcript opens the Transcript window. But Eval/ObjC (`[Eval printf: ...]`, the call that launched Eval) and Eval/PostScript (with Eval already running) gave no output in the Transcript. No `cc` process and no temporary files in /tmp were seen after the calls. Not in the script. |
+| Eval | Objective-C and PostScript evaluator (service) | https://ftp.nice.ch/pub/next/developer/apps/Eval.NIHS.bs.tar.gz (29376) | 134264dbe5acd4d75e0715c6ea00297d77ab350d5dbbec47f6a9604102dad3b7 | Not stated (Glen Diener, CCRMA; freely distributed) | /bin/tar into APPDIR (opt-in item `eval`) | `APPDIR/Eval.app` (51 KB) | fails in the trial; installed for the user's own trial | NEXTSTEP 3.x binary. gnutar skips every entry of this archive without an error; the NeXT `/bin/tar` reads it. The app launches. After a new login its services Eval/ObjC, Eval/PostScript and Eval/Show Transcript register, and Show Transcript opens the Transcript window. But Eval/ObjC (`[Eval printf: ...]`, the call that launched Eval) and Eval/PostScript (with Eval already running) gave no output in the Transcript. No `cc` process and no temporary files in /tmp were seen after the calls. |
+| Traveler 1.2 | Relativistic star-travel simulator | https://ftp.nice.ch/pub/next/science/astronomy/Traveler.1.2.NI.b.gnutar.gz (318009) | c2ae73e72c6489c44d6d901d10cba171ab11c911197cc9b12b2f4540f1759e85 | Free (candidate list; no README in the archive) | gnutar; the archive holds one tar file `Traveler`, which holds Traveler.app | `APPDIR/Traveler.app` (1586 KB) | installed, not tested | NEXTSTEP 3.x binary with an i386 slice (3.x shlibs). Inner tar: 8 entries, all relative. |
+| Granulator 1.3 | Granular synthesizer | https://ftp.nice.ch/pub/next/audio/apps/Granulator.1.3.I.b.tar.gz (29824) | 920806f9f90392b3c51b08aa44708bb7a47ab36196bf4df51f6abd77500200ed | Not stated (Aeldrik Pander, 1997) | gnutar into APPDIR | `APPDIR/Granulator.app` (97 KB) | installed, not tested | Intel only (non-fat i386), 3.x shlibs. Needs a mono 16-bit sound file and the SB16 driver. Use few voices under TCG. |
+| Tree3D 3.1 | 3-D tree generator | https://ftp.nice.ch/pub/next/graphics/3d/Tree3D.3.1.NIHSA.bs.tar.gz (55669) | 13dbe1e93239a0e8b6d3fe9398fc8da27d70e0bb4e74307f8eb413dc2c503f2e | Free ("feel free to do what you want with it", README) | gnutar; only Tree3D.app into APPDIR (source not installed) | `APPDIR/Tree3D.app` (197 KB) | installed, not tested | Fat binary with an i386 slice, 3.x shlibs. |
+| rsynth 2.0 | Text to speech (command line) | https://ftp.nice.ch/pub/next/unix/audio/rsynth.2.0.NIHS.b.tar.gz (188398) | 636738dc9f2301a77b96d5d91a1394c895aa29955e01a438c976fa94b4361cc9 | Public domain parts (README) | Copy `say`, `mkdictdb`, `dlookup` to `/usr/local/bin` | `/usr/local/bin/say` (352256), `mkdictdb`, `dlookup` | installed, smoke check only | Fat binaries with an i386 slice. They link only libsys_s: gdbm is linked in statically, so no Gdbm.framework is needed. Smoke check: `dlookup -d a hello` gives `HH AH L OW1`. `say -d a "hello from open step"` returned 0 after 1.9 s; the audio was not captured. |
+| CMU pronouncing dictionary 0.4 (rsynth add-on) | Data (for rsynth) | https://ftp.nice.ch/pub/next/unix/audio/rsynth-addon-cmudict.tar.gz (5574668) | ba26106406e9cd9b2c1151d9c0b9abb15dc4363c3db792af3c4bc41efad88128 | CMU: use unrestricted (README) | The script unpacks only `cmudict.0.4.Z` in the guest and builds `aDict.db` with `mkdictdb`. `bDict.db` (the default of `say`) is a link to it. | `DICTDIR/aDict.db` (10657792), link `/usr/local/lib/dict` -> DICTDIR | installed | With the small-root-disk settings, DICTDIR is `/LocalDisk/lib/dict`. |
 
 ## Batch 2 result (2026-12-03)
 
@@ -72,6 +78,16 @@ All sizes are in bytes.
   The first run failed for MiscKit and IconKit: `mv` cannot move a folder from /LocalDisk to the root disk.
   The script now copies those frameworks with gnutar. Every library that the three apps and the shelf bundles
   link exists. Root disk free space went from 317418 KB to 303186 KB. The functional checks ran in `trial2` only.
+
+## Batch 3 (2026-12-03): installed without a trial
+
+- The user asked for these items without a functional trial: traveler, granulator, tree3d, rsynth, and eval
+  (eval failed its trial in batch 2).
+- Checks done: sha256, a list of each archive before unpack (no absolute path, no `..`, no link), an i386 slice
+  (`lipo -info`, `file`), and in the user's VM: each binary is in place, has an i386 slice, every linked library
+  exists, and each `/LocalApps` link resolves.
+- Install: `DICTDIR=/LocalDisk/lib/dict` with the small-root-disk settings. Root disk free space went from 303186 KB
+  to 302610 KB. The rsynth dictionary (9329 KB) is on /LocalDisk.
 
 ## Sound result
 
@@ -104,7 +120,7 @@ setenv DISPLAY localhost:0.0
 
 - Each archive was listed before unpacking. No entry has an absolute path or `..`.
 - Symbolic links: cvs, perl and rcs have a link `X.pkg/X.tar.Z -> /tmp/##gzip_package##X.tar.Z` (the gzip_package installer trick). Emacs has two relative links inside Emacs.app. The install does not follow them.
-- i386 slices (`lipo -info`, `file`): Resound (i486) and its modules, OmniPDF (i486), Omni frameworks, TheShelf, MiscKit, IconKit, Eval, Xnext, X11 clients and libraries, Python, Gdbm, Perl (i486), CVS, RCS, class-dump (i486), Create (i486), OmniWeb, XS3mod, MPEGPlay, Movie (i486), Doom (i486).
+- i386 slices (`lipo -info`, `file`): Traveler, Granulator, Tree3D, rsynth (say, mkdictdb, dlookup), Resound (i486) and its modules, OmniPDF (i486), Omni frameworks, TheShelf, MiscKit, IconKit, Eval, Xnext, X11 clients and libraries, Python, Gdbm, Perl (i486), CVS, RCS, class-dump (i486), Create (i486), OmniWeb, XS3mod, MPEGPlay, Movie (i486), Doom (i486).
 - No code from the archives ran on the Mac.
 
 ## Not done

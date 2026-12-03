@@ -7,6 +7,7 @@
 #   ITEM   one or more of: sb16 x11 python perl cvs rcs classdump mpegplay doom samples
 #          (the items that worked in the trial; the default) and the opt-in items
 #          xs3mod omniweb movie create emacs resound omnipdf theshelf
+#          traveler granulator tree3d rsynth eval
 #          (see archive-software.md for their limits).
 #
 # Environment:
@@ -18,7 +19,10 @@
 #   X11DIR   guest folder that gets X11R6.3 (default /usr). With another folder, the script links
 #            /usr/X11R6.3 and /usr/X11R6 to it (Xnext needs /usr/X11R6.3).
 #   GUEST_TMP  guest work folder for the archive copies (default /private/tmp/sw).
+#   DICTDIR  guest folder for the rsynth dictionary database (default /usr/local/lib/dict). With another
+#            folder, the script links /usr/local/lib/dict to it (say looks in /usr/local/lib/dict).
 #   Example for a small root disk: APPDIR=/LocalDisk/Apps X11DIR=/LocalDisk GUEST_TMP=/LocalDisk/tmp-sw
+#                                  DICTDIR=/LocalDisk/lib/dict
 #
 # The script copies each archive to GUEST_TMP in the guest, then unpacks it there with
 # gunzip, uncompress and gnutar. It never runs code from an archive on the Mac.
@@ -32,6 +36,7 @@ STAGING=${STAGING:-$(cd "$(dirname "$0")" && pwd)}
 FORCE=${FORCE:-0}
 APPDIR=${APPDIR:-/LocalApps}
 X11DIR=${X11DIR:-/usr}
+DICTDIR=${DICTDIR:-/usr/local/lib/dict}
 export GUEST_TIMEOUT=${GUEST_TIMEOUT:-1800}
 ALL="sb16 x11 python perl cvs rcs classdump mpegplay doom samples"
 ITEMS=${*:-$ALL}
@@ -84,12 +89,13 @@ applink() {
   step "$1-link" "/LocalApps/$1" "[ -d $APPDIR/$1 ] || exit 1; [ -d /LocalApps ] || { mkdir /LocalApps; chmod 755 /LocalApps; }; if [ -h /LocalApps/$1 ]; then rm /LocalApps/$1; fi; [ -d /LocalApps/$1 ] || ln -s $APPDIR/$1 /LocalApps/$1"
 }
 
-# app ITEM FILE APPNAME [SUBDIR]: unpack a .tar.gz that holds an .app folder and move it to APPDIR.
+# app ITEM FILE APPNAME [SUBDIR [TAR]]: unpack a .tar.gz that holds an .app folder and move it to APPDIR.
+# TAR is the guest tar program (default gnutar; some old archives need the NeXT /bin/tar).
 app() {
-  local item=$1 file=$2 app=$3 sub=${4:-.}
+  local item=$1 file=$2 app=$3 sub=${4:-.} tar=${5:-gnutar}
   if ! done_already "$item" "$APPDIR/$app"; then
     put "$item" "$file" || return 1
-    step "$item" "$APPDIR/$app" "rm -rf $T/x.$item && mkdir $T/x.$item && cd $T/x.$item && gunzip -c $T/$file | gnutar xpf - && rm -rf $APPDIR/$app && mv $sub/$app $APPDIR/ && chmod -R a+rX,go-w $APPDIR/$app && cd $T && rm -rf $T/x.$item"
+    step "$item" "$APPDIR/$app" "rm -rf $T/x.$item && mkdir $T/x.$item && cd $T/x.$item && gunzip -c $T/$file | $tar xpf - && rm -rf $APPDIR/$app && mv $sub/$app $APPDIR/ && chmod -R a+rX,go-w $APPDIR/$app && cd $T && rm -rf $T/x.$item"
   fi
   applink "$app"
 }
@@ -215,6 +221,40 @@ for item in $ITEMS; do
         "rm -rf $T/x.ik && mkdir $T/x.ik && cd $T/x.ik && gunzip -c $T/IconKit.4.2.1.m.NIS.b.tgz | gnutar xpf - && cd IconKit.4.2.1.m.NIS.b && gnutar cf - IconKit.framework | (cd /LocalLibrary/Frameworks && gnutar xpf -) && chmod -R a+rX,go-w /LocalLibrary/Frameworks/IconKit.framework && cd $T && rm -rf $T/x.ik"
     fi
     app theshelf TheShelf.0.3.3a.m.NIS.bd.tgz TheShelf.app TheShelf.0.3.3a.m.NIS.bd
+    ;;
+  traveler)
+    # The .gnutar.gz holds one file, "Traveler", which is a tar archive of Traveler.app.
+    if ! done_already traveler "$APPDIR/Traveler.app"; then
+      put traveler Traveler.1.2.NI.b.gnutar.gz || continue
+      step traveler "$APPDIR/Traveler.app" \
+        "rm -rf $T/x.traveler && mkdir $T/x.traveler && cd $T/x.traveler && gunzip -c $T/Traveler.1.2.NI.b.gnutar.gz | gnutar xpf - && gnutar xpf Traveler && rm -rf $APPDIR/Traveler.app && mv Traveler.app $APPDIR/ && chmod -R a+rX,go-w $APPDIR/Traveler.app && cd $T && rm -rf $T/x.traveler"
+    fi
+    applink Traveler.app
+    ;;
+  eval)
+    # gnutar skips every entry of this archive without an error; the NeXT /bin/tar reads it.
+    # In the trial its services registered after a new login, but evaluation gave no output.
+    app eval Eval.NIHS.bs.tar.gz Eval.app Eval /bin/tar ;;
+  granulator) app granulator Granulator.1.3.I.b.tar.gz Granulator.app ;;
+  tree3d)     app tree3d Tree3D.3.1.NIHSA.bs.tar.gz Tree3D.app Tree3D_3.1 ;;
+  rsynth)
+    # say, mkdictdb and dlookup link gdbm statically (only libsys_s), so no Gdbm.framework is needed.
+    # The dictionary database aDict.db is built in the guest from cmudict.0.4 (CMU, unrestricted use).
+    # bDict.db (the default of say) is a link to aDict.db, because the British "beep" dictionary is not installed.
+    if ! done_already rsynth /usr/local/bin/say; then
+      put rsynth rsynth.2.0.NIHS.b.tar.gz || continue
+      step rsynth /usr/local/bin/say \
+        "/bin/mkdirs /usr/local/bin; rm -rf $T/x.rsynth && mkdir $T/x.rsynth && cd $T/x.rsynth && gunzip -c $T/rsynth.2.0.NIHS.b.tar.gz | gnutar xpf - && for f in say mkdictdb dlookup; do cp rsynth-2.0/\$f /usr/local/bin/\$f && chmod 755 /usr/local/bin/\$f; done; cd $T && rm -rf $T/x.rsynth"
+    fi
+    if ! done_already cmudict "$DICTDIR/aDict.db"; then
+      put cmudict rsynth-addon-cmudict.tar.gz || continue
+      step cmudict "$DICTDIR/aDict.db" \
+        "/bin/mkdirs $DICTDIR; chmod 755 $DICTDIR; rm -rf $T/x.cmudict && mkdir $T/x.cmudict && cd $T/x.cmudict && gunzip -c $T/rsynth-addon-cmudict.tar.gz | gnutar xpf - cmudict/cmudict.0.4.Z && uncompress cmudict/cmudict.0.4.Z && rm -f $DICTDIR/aDict.db && /usr/local/bin/mkdictdb cmudict/cmudict.0.4 $DICTDIR/aDict.db > mkdictdb.log 2>&1; [ -s $DICTDIR/aDict.db ] && chmod 644 $DICTDIR/aDict.db && cd $DICTDIR && rm -f bDict.db && ln -s aDict.db bDict.db && cd $T && rm -rf $T/x.cmudict"
+    fi
+    if [ "$DICTDIR" != /usr/local/lib/dict ]; then
+      step dict-link /usr/local/lib/dict \
+        "/bin/mkdirs /usr/local/lib; if [ -h /usr/local/lib/dict ]; then rm /usr/local/lib/dict; fi; [ -d /usr/local/lib/dict ] || ln -s $DICTDIR /usr/local/lib/dict"
+    fi
     ;;
   *) echo "unknown item: $item" >&2 ;;
   esac
