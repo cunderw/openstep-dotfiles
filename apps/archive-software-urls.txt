@@ -36,3 +36,9 @@ cedarword https://fsck.technology/software/NeXT/next.68k.org%20Archive/otto/html
 launchbar https://fsck.technology/software/NeXT/next.68k.org%20Archive/otto/html/pub/NEXTTOYOU/97.1-Fruehjahr/APPSTOYOU/LaunchBar.1.10.NIHS.b.tar.gz
 hextris https://fsck.technology/software/NeXT/next.68k.org%20Archive/otto/html/pub/MiscKit/games/Hextris.0.1.m.NIS.b.tar.gz
 chronographer https://ftp.nice.ch/pub/next/tools/calendars/Chronographer.1.20.NIHS.b.tar.gz
+owplugins https://fsck.technology/software/NeXT/next.68k.org%20Archive/otto/html/openstep.se/resources/files/mirrors/omnigroup/OpenStep/OmniWebPlugIns/JavaScript-OWPlugin-1999-07-20-OSM-NIS.gnutar.gz
+owplugins https://fsck.technology/software/NeXT/next.68k.org%20Archive/otto/html/openstep.se/resources/files/mirrors/omnigroup/OpenStep/OmniWebPlugIns/Flash-OWPlugin-19990621-OSM-NIS.gnutar.gz
+owplugins https://fsck.technology/software/NeXT/next.68k.org%20Archive/otto/html/openstep.se/resources/files/mirrors/omnigroup/OpenStep/OmniWebPlugIns/QuickTime-OWPlugin-19990621-OSM-NIS.gnutar.gz
+owplugins https://fsck.technology/software/NeXT/next.68k.org%20Archive/otto/html/openstep.se/resources/files/mirrors/omnigroup/OpenStep/OmniWebPlugIns/telnet-OWPlugin-1999-10-21-OSM-NIS.gnutar.gz
+owplugins https://fsck.technology/software/NeXT/next.68k.org%20Archive/otto/html/openstep.se/resources/files/mirrors/omnigroup/OpenStep/OmniWebPlugIns/OneTimeSetup-OWPlugin-1999-10-21-OSM-NIS.gnutar.gz
+taskmaster https://discmaster.textfiles.com/file/30708/BGCD_8_Apps.iso/LighthouseApps/TaskMaster-1.81-MIHS/TaskMaster.pkg/TaskMaster.tar.Z

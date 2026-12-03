@@ -8,6 +8,7 @@
 #          (the items that worked in the trial; the default) and the opt-in items
 #          xs3mod omniweb movie create emacs resound omnipdf theshelf
 #          traveler granulator tree3d rsynth eval cedarword launchbar hextris chronographer
+#          owplugins taskmaster
 #          (see archive-software.md for their limits).
 #
 # Environment:
@@ -277,6 +278,31 @@ for item in $ITEMS; do
         "rm -rf $T/x.chrono && mkdir $T/x.chrono && cd $T/x.chrono && gunzip -c $T/Chronographer.1.20.NIHS.b.tar.gz | gnutar xpf - && mkdir out && cd out && uncompress -c < ../Chronographer.pkg/Chronographer.tar.Z | gnutar xpf - && rm -rf Chronographer.app/English.lproj/app.strings Chronographer.app/mug96x96.tiff Chronographer.app/MiscClockStuff.tiff && rm -rf $APPDIR/Chronographer.app && gnutar cf - Chronographer.app | (cd $APPDIR && gnutar xpf -) && chmod -R a+rX,go-w $APPDIR/Chronographer.app && cd $T && rm -rf $T/x.chrono"
     fi
     applink Chronographer.app
+    ;;
+  owplugins)
+    # OmniWeb plug-ins (JavaScript, Flash, QuickTime, telnet, OneTimeSetup) in /LocalLibrary/PlugIns.
+    # OmniWeb 3.1 searches ~/Library/PlugIns, ..., /LocalLibrary/PlugIns, ..., then its own wrapper (Info-nextstep.plist).
+    # The plug-ins link the Omni frameworks 1999C. The OmniWeb launcher puts OmniWeb.app/Resources/Frameworks
+    # in DYLD_FRAMEWORK_PATH, so they resolve inside OmniWeb. Install item omniweb too.
+    for f in JavaScript-OWPlugin-1999-07-20-OSM-NIS.gnutar.gz Flash-OWPlugin-19990621-OSM-NIS.gnutar.gz \
+             QuickTime-OWPlugin-19990621-OSM-NIS.gnutar.gz telnet-OWPlugin-1999-10-21-OSM-NIS.gnutar.gz \
+             OneTimeSetup-OWPlugin-1999-10-21-OSM-NIS.gnutar.gz; do
+      n=${f%%-OWPlugin*}
+      done_already "owplugin-$n" "/LocalLibrary/PlugIns/$n.plugin" && continue
+      put owplugins "$f" || continue
+      step "owplugin-$n" "/LocalLibrary/PlugIns/$n.plugin" \
+        "/bin/mkdirs /LocalLibrary/PlugIns; chmod 755 /LocalLibrary /LocalLibrary/PlugIns; cd /LocalLibrary/PlugIns && rm -rf $n.plugin && gunzip -c $T/$f | gnutar xpf - && chmod -R a+rX,go-w $n.plugin"
+    done
+    ;;
+  taskmaster)
+    # Lighthouse package payload (NeXT Installer tar, entries TaskMaster.app/...). Only installer_bigtar reads it.
+    # FilterServicer (MS Project import) is optional and not installed.
+    if ! done_already taskmaster "$APPDIR/TaskMaster.app"; then
+      put taskmaster TaskMaster.tar.Z || continue
+      step taskmaster "$APPDIR/TaskMaster.app" \
+        "rm -rf $T/x.tm && mkdir $T/x.tm && cd $T/x.tm && uncompress -c < $T/TaskMaster.tar.Z > t.tar && mkdir out && cd out && /NextAdmin/Installer.app/installer_bigtar -xpf ../t.tar && rm -rf $APPDIR/TaskMaster.app && gnutar cf - TaskMaster.app | (cd $APPDIR && gnutar xpf -) && chmod -R a+rX,go-w $APPDIR/TaskMaster.app && cd $T && rm -rf $T/x.tm"
+    fi
+    applink TaskMaster.app
     ;;
   *) echo "unknown item: $item" >&2 ;;
   esac
