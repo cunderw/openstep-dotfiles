@@ -153,6 +153,36 @@ setenv DISPLAY localhost:0.0
 /usr/X11R6.3/bin/xterm -geometry 80x24+220+40 &
 ```
 
+## Cub'X-Window 5.0 result (2026-12-03)
+
+Cub'X-Window 5.0 (Intuitive Systems, 1995) is a commercial X11R6 server. It needs a serial number and an activation key. The install script does not handle it.
+
+- Media: `CUBXWINDOW.iso` from `https://fsck.technology/software/NeXT/NeXTSTEP%20Applications/Cub%27X-Window%20NeXTSTEP/` (456396800 bytes, sha256 914a54965c797c29a211bb5c35244c5b32c715e877607104c7455a7534752e44).
+- Do not use the copy in `OpenStep Applications/CUBX Windows 5.0 for OpenStep/`. It is 20 KB short, and the end of `Package.cxp/package.pib` cannot be read.
+- The installer `ISInstaller.app` is quad fat (i486 slice). It must run as root. Its setuid bit does not work from the CD.
+- A live CD change in a running guest does not work. After a QEMU medium change, reads fail ("Bad address") or the guest shows "Insert Disk". Copy `ISInstaller.app` (400 MB) to a disk instead, for example with `scp`.
+- The installer asks for the serial and the key at start. It offers a Demo mode, which installs only "Cub'X-Window Essentials" (twm only).
+- A full install is 124 MB (`du`). It has the X11R6 clients, Motif 1.2 (`mwm`, in `X11R5`), XView (`olwm`, `olvwm`), `fvwm`, `fvwm2`, `tvtwm`, Bowman with Wharf, Tcl/Tk, Ghostscript, xv, xfig and Mosaic.
+- Setuid root files: `mkxlink`, `X11R6/bin/xterm`, `X11R6/bin/xload`.
+- The "License server" module copies `ISLicenseServer` to `/usr/lib/IS/`, starts it at once, and adds two lines to the end of `/etc/rc.local`. A reboot is not necessary. The installer backs up rc.local as `/etc/rc.local.before_cubx`.
+- `scripts/postDeletion.sh` has a bug: it copies rc.local to `/etc/rc.local/before_cubx` (a slash, not a dot). Back up rc.local by hand before you delete the package.
+- In the user's VM, the app is in `/LocalDisk/Apps/CubXWindow.app`, with the link `/LocalApps/CubXWindow.app`.
+
+### Display
+
+- The default mode is "inside NeXTSTEP". Each X top-level window is a separate WindowServer window on the Workspace desktop (rootless). X windows and OPENSTEP windows can overlap in any order.
+- Other modes: "inside with X root window", "inside with one layer", and "outside" (full screen). Set the mode in Preferences, or with `dwrite CubXWindow Screen0Run Inside|InsideWithXRoot|InsideOneLayer|Outside` as the user.
+- The system `xinitrc` starts `mwm` if `/usr/X11R5/bin/mwm` exists, else `twm`. It also starts the "Login" xterm.
+- Bowman (`/usr/X11R6/bin/bowman`) gives NeXT-style title bars with miniaturize and close buttons, and NeXT-style miniwindows. Bowman draws `xclock` with no title (`system.bowmanrc`). Cub'X has no SHAPE extension, so Xlib prints "extension SHAPE missing" for Bowman.
+- Hide and unhide of CubXWindow.app hide and show all X windows.
+
+### X11 links and Xnext
+
+- At each launch, `mkxlink` makes these links: `/usr/X11 -> /usr/X11R6`, `/usr/X11R5` and `/usr/X11R6` -> `/LocalApps/CubXWindow.app/X11R5` and `X11R6`, `/usr/bin/X11`, `/usr/lib/X11` and `/usr/include/X11`.
+- This replaces the X11R6.3 link `/usr/X11R6 -> X11R6.3`. `/usr/X11R6.3` does not change.
+- Xnext 3.03 still runs after the change. The X11R6.3 `xclock` and `xterm` drew in the Xnext window with the Cub'X links in place.
+- To restore the old link: `rm /usr/X11R6 && ln -s X11R6.3 /usr/X11R6`.
+
 ## Checks on the Mac
 
 - Each archive was listed before unpacking. No entry has an absolute path or `..`.
