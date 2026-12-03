@@ -20,7 +20,7 @@ STAGING=/path/to/staging apps/install-archive-software.sh /path/to/guest apps em
 - Run it only when the guest is idle. Reboot the guest after `sb16`.
 - The default list has the items with result "works": sb16 x11 python perl cvs rcs classdump mpegplay doom samples.
 - Opt-in items (name them on the command line): xs3mod omniweb movie create emacs resound omnipdf theshelf
-  traveler granulator tree3d rsynth eval.
+  traveler granulator tree3d rsynth eval cedarword launchbar hextris chronographer.
 - Small root disk: set `APPDIR=/LocalDisk/Apps X11DIR=/LocalDisk GUEST_TMP=/LocalDisk/tmp-sw DICTDIR=/LocalDisk/lib/dict`. The script then puts the
   .app folders in APPDIR with a symbolic link in `/LocalApps` each, and X11R6.3 in X11DIR with links `/usr/X11R6.3` and `/usr/X11R6`.
   Workspace opens an app through the link at once. `open -a NAME` finds it only after the next login (Workspace restart).
@@ -63,6 +63,10 @@ All sizes are in bytes.
 | Tree3D 3.1 | 3-D tree generator | https://ftp.nice.ch/pub/next/graphics/3d/Tree3D.3.1.NIHSA.bs.tar.gz (55669) | 13dbe1e93239a0e8b6d3fe9398fc8da27d70e0bb4e74307f8eb413dc2c503f2e | Free ("feel free to do what you want with it", README) | gnutar; only Tree3D.app into APPDIR (source not installed) | `APPDIR/Tree3D.app` (197 KB) | installed, not tested | Fat binary with an i386 slice, 3.x shlibs. |
 | rsynth 2.0 | Text to speech (command line) | https://ftp.nice.ch/pub/next/unix/audio/rsynth.2.0.NIHS.b.tar.gz (188398) | 636738dc9f2301a77b96d5d91a1394c895aa29955e01a438c976fa94b4361cc9 | Public domain parts (README) | Copy `say`, `mkdictdb`, `dlookup` to `/usr/local/bin` | `/usr/local/bin/say` (352256), `mkdictdb`, `dlookup` | installed, smoke check only | Fat binaries with an i386 slice. They link only libsys_s: gdbm is linked in statically, so no Gdbm.framework is needed. Smoke check: `dlookup -d a hello` gives `HH AH L OW1`. `say -d a "hello from open step"` returned 0 after 1.9 s; the audio was not captured. |
 | CMU pronouncing dictionary 0.4 (rsynth add-on) | Data (for rsynth) | https://ftp.nice.ch/pub/next/unix/audio/rsynth-addon-cmudict.tar.gz (5574668) | ba26106406e9cd9b2c1151d9c0b9abb15dc4363c3db792af3c4bc41efad88128 | CMU: use unrestricted (README) | The script unpacks only `cmudict.0.4.Z` in the guest and builds `aDict.db` with `mkdictdb`. `bDict.db` (the default of `say`) is a link to it. | `DICTDIR/aDict.db` (10657792), link `/usr/local/lib/dict` -> DICTDIR | installed | With the small-root-disk settings, DICTDIR is `/LocalDisk/lib/dict`. |
+| CedarWord 1.1 | Word processor | https://fsck.technology/software/NeXT/next.68k.org%20Archive/otto/html/pub/NEXTTOYOU/97.1-Fruehjahr/APPSTOYOU/CedarWord.1.1.NIHS.b.tar.gz (5103423) | cbf5d6a24b316566639aea90c804f5447212542c69c85e2c795af6207db8c738 | Commercial; needs a registration key (README). Demo behaviour not checked. | Package payload (NeXT Installer tar, 251 entries, all under `CedarWord.app/`) with `installer_bigtar`, then a gnutar copy into APPDIR | `APPDIR/CedarWord.app` (7681 KB) | installed, not tested | Fat binary with an i386 slice, 3.x shlibs only. |
+| LaunchBar 1.10 | App and file launcher | https://fsck.technology/software/NeXT/next.68k.org%20Archive/otto/html/pub/NEXTTOYOU/97.1-Fruehjahr/APPSTOYOU/LaunchBar.1.10.NIHS.b.tar.gz (340337) | 40cf97936dd5c7d540948131e0a1ab96b15c431dfc65e3c85eb1554a448b1240 | Unknown (candidate list) | gnutar into APPDIR | `APPDIR/LaunchBar.app` (807 KB) | installed, not tested | LaunchBar and its helper LBLauncher have an i386 slice and link 3.x shlibs only (with libdbkit_s). |
+| Hextris 0.1 | Game (hexagonal Tetris) | https://fsck.technology/software/NeXT/next.68k.org%20Archive/otto/html/pub/MiscKit/games/Hextris.0.1.m.NIS.b.tar.gz (688641) | 2a645d3dbed07ef49870ba8a3b3bafb76b86d782422d437f33497ab84c39e6ed | Free (candidate list) | gnutar into APPDIR | `APPDIR/Hextris.app` (887 KB) | installed, not tested | OPENSTEP 4.x binary with an i386 slice. Links only AppKit, Foundation and System. |
+| Chronographer 1.20 | Calendar and scheduler | https://ftp.nice.ch/pub/next/tools/calendars/Chronographer.1.20.NIHS.b.tar.gz (3025798) | 86eb5d46e689f711c6a30e63e0bdb4e9b3700d8c97c225ef5241ce1702bd32f3 | Shareware (README) | Package payload (normal tar, 73 entries under `./Chronographer.app/`), then the post_install action (delete three old files), then a gnutar copy into APPDIR | `APPDIR/Chronographer.app` (5655 KB) | installed, not tested | Fat binary with an i386 slice, 3.x shlibs only. |
 
 ## Batch 2 result (2026-12-03)
 
@@ -88,6 +92,8 @@ All sizes are in bytes.
   exists, and each `/LocalApps` link resolves.
 - Install: `DICTDIR=/LocalDisk/lib/dict` with the small-root-disk settings. Root disk free space went from 303186 KB
   to 302610 KB. The rsynth dictionary (9329 KB) is on /LocalDisk.
+- Second part of batch 3: cedarword, launchbar, hextris, chronographer, with the same checks. They need no
+  framework outside the system. Root disk free space stayed 302610 KB. /LocalDisk free: 1787472 KB.
 
 ## Sound result
 
@@ -120,7 +126,7 @@ setenv DISPLAY localhost:0.0
 
 - Each archive was listed before unpacking. No entry has an absolute path or `..`.
 - Symbolic links: cvs, perl and rcs have a link `X.pkg/X.tar.Z -> /tmp/##gzip_package##X.tar.Z` (the gzip_package installer trick). Emacs has two relative links inside Emacs.app. The install does not follow them.
-- i386 slices (`lipo -info`, `file`): Traveler, Granulator, Tree3D, rsynth (say, mkdictdb, dlookup), Resound (i486) and its modules, OmniPDF (i486), Omni frameworks, TheShelf, MiscKit, IconKit, Eval, Xnext, X11 clients and libraries, Python, Gdbm, Perl (i486), CVS, RCS, class-dump (i486), Create (i486), OmniWeb, XS3mod, MPEGPlay, Movie (i486), Doom (i486).
+- i386 slices (`lipo -info`, `file`): CedarWord, LaunchBar (and LBLauncher), Hextris, Chronographer, Traveler, Granulator, Tree3D, rsynth (say, mkdictdb, dlookup), Resound (i486) and its modules, OmniPDF (i486), Omni frameworks, TheShelf, MiscKit, IconKit, Eval, Xnext, X11 clients and libraries, Python, Gdbm, Perl (i486), CVS, RCS, class-dump (i486), Create (i486), OmniWeb, XS3mod, MPEGPlay, Movie (i486), Doom (i486).
 - No code from the archives ran on the Mac.
 
 ## Not done

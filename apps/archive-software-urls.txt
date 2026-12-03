@@ -32,3 +32,7 @@ tree3d https://ftp.nice.ch/pub/next/graphics/3d/Tree3D.3.1.NIHSA.bs.tar.gz
 rsynth https://ftp.nice.ch/pub/next/unix/audio/rsynth.2.0.NIHS.b.tar.gz
 cmudict https://ftp.nice.ch/pub/next/unix/audio/rsynth-addon-cmudict.tar.gz
 eval https://ftp.nice.ch/pub/next/developer/apps/Eval.NIHS.bs.tar.gz
+cedarword https://fsck.technology/software/NeXT/next.68k.org%20Archive/otto/html/pub/NEXTTOYOU/97.1-Fruehjahr/APPSTOYOU/CedarWord.1.1.NIHS.b.tar.gz
+launchbar https://fsck.technology/software/NeXT/next.68k.org%20Archive/otto/html/pub/NEXTTOYOU/97.1-Fruehjahr/APPSTOYOU/LaunchBar.1.10.NIHS.b.tar.gz
+hextris https://fsck.technology/software/NeXT/next.68k.org%20Archive/otto/html/pub/MiscKit/games/Hextris.0.1.m.NIS.b.tar.gz
+chronographer https://ftp.nice.ch/pub/next/tools/calendars/Chronographer.1.20.NIHS.b.tar.gz

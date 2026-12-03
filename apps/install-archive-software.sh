@@ -7,7 +7,7 @@
 #   ITEM   one or more of: sb16 x11 python perl cvs rcs classdump mpegplay doom samples
 #          (the items that worked in the trial; the default) and the opt-in items
 #          xs3mod omniweb movie create emacs resound omnipdf theshelf
-#          traveler granulator tree3d rsynth eval
+#          traveler granulator tree3d rsynth eval cedarword launchbar hextris chronographer
 #          (see archive-software.md for their limits).
 #
 # Environment:
@@ -255,6 +255,28 @@ for item in $ITEMS; do
       step dict-link /usr/local/lib/dict \
         "/bin/mkdirs /usr/local/lib; if [ -h /usr/local/lib/dict ]; then rm /usr/local/lib/dict; fi; [ -d /usr/local/lib/dict ] || ln -s $DICTDIR /usr/local/lib/dict"
     fi
+    ;;
+  cedarword)
+    # The package payload uses the NeXT Installer tar format (entries CedarWord.app/...). Only installer_bigtar reads it.
+    # Unpack in GUEST_TMP, then copy with gnutar (GUEST_TMP and APPDIR can be on different disks).
+    if ! done_already cedarword "$APPDIR/CedarWord.app"; then
+      put cedarword CedarWord.1.1.NIHS.b.tar.gz || continue
+      step cedarword "$APPDIR/CedarWord.app" \
+        "rm -rf $T/x.cedar && mkdir $T/x.cedar && cd $T/x.cedar && gunzip -c $T/CedarWord.1.1.NIHS.b.tar.gz | gnutar xpf - && uncompress -c < CedarWord_v1.1/CedarWord.pkg/CedarWord.tar.Z > c.tar && mkdir out && cd out && /NextAdmin/Installer.app/installer_bigtar -xpf ../c.tar && rm -rf $APPDIR/CedarWord.app && gnutar cf - CedarWord.app | (cd $APPDIR && gnutar xpf -) && chmod -R a+rX,go-w $APPDIR/CedarWord.app && cd $T && rm -rf $T/x.cedar"
+    fi
+    applink CedarWord.app
+    ;;
+  launchbar) app launchbar LaunchBar.1.10.NIHS.b.tar.gz LaunchBar.app ;;
+  hextris)   app hextris Hextris.0.1.m.NIS.b.tar.gz Hextris.app Hextris ;;
+  chronographer)
+    # Package payload (normal tar, entries ./Chronographer.app/...). The package post_install only deletes
+    # three files that 1.20 no longer needs; the step does the same.
+    if ! done_already chronographer "$APPDIR/Chronographer.app"; then
+      put chronographer Chronographer.1.20.NIHS.b.tar.gz || continue
+      step chronographer "$APPDIR/Chronographer.app" \
+        "rm -rf $T/x.chrono && mkdir $T/x.chrono && cd $T/x.chrono && gunzip -c $T/Chronographer.1.20.NIHS.b.tar.gz | gnutar xpf - && mkdir out && cd out && uncompress -c < ../Chronographer.pkg/Chronographer.tar.Z | gnutar xpf - && rm -rf Chronographer.app/English.lproj/app.strings Chronographer.app/mug96x96.tiff Chronographer.app/MiscClockStuff.tiff && rm -rf $APPDIR/Chronographer.app && gnutar cf - Chronographer.app | (cd $APPDIR && gnutar xpf -) && chmod -R a+rX,go-w $APPDIR/Chronographer.app && cd $T && rm -rf $T/x.chrono"
+    fi
+    applink Chronographer.app
     ;;
   *) echo "unknown item: $item" >&2 ;;
   esac
