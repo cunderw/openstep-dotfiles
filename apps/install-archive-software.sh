@@ -8,7 +8,7 @@
 #          (the items that worked in the trial; the default) and the opt-in items
 #          xs3mod omniweb movie create emacs resound omnipdf theshelf
 #          traveler granulator tree3d rsynth eval cedarword launchbar hextris chronographer
-#          owplugins taskmaster
+#          owplugins taskmaster imageagent superdraw dotfiles cultureshock calliope
 #          (see archive-software.md for their limits).
 #
 # Environment:
@@ -303,6 +303,48 @@ for item in $ITEMS; do
         "rm -rf $T/x.tm && mkdir $T/x.tm && cd $T/x.tm && uncompress -c < $T/TaskMaster.tar.Z > t.tar && mkdir out && cd out && /NextAdmin/Installer.app/installer_bigtar -xpf ../t.tar && rm -rf $APPDIR/TaskMaster.app && gnutar cf - TaskMaster.app | (cd $APPDIR && gnutar xpf -) && chmod -R a+rX,go-w $APPDIR/TaskMaster.app && cd $T && rm -rf $T/x.tm"
     fi
     applink TaskMaster.app
+    ;;
+  imageagent)
+    # Image Agent 1.2e is a service: ImageAgent.service goes into /LocalLibrary/Services (package default /LocalLibrary).
+    # IA-IconList.app only registers the image file extensions. The NetShield licence package is NOT installed:
+    # its post_install edits /etc/rc.local and /etc/inetd.conf, signals inetd and kills processes.
+    if ! done_already imageagent /LocalLibrary/Services/ImageAgent.service; then
+      put imageagent ImageAgent.1.2e.NI.b.tar.gz || continue
+      step imageagent /LocalLibrary/Services/ImageAgent.service \
+        "/bin/mkdirs /LocalLibrary/Services; chmod 755 /LocalLibrary /LocalLibrary/Services; rm -rf $T/x.ia && mkdir $T/x.ia && cd $T/x.ia && gunzip -c $T/ImageAgent.1.2e.NI.b.tar.gz | gnutar xpf - && mkdir out && cd out && uncompress -c < ../ImageAgent/IA.pkg/IA.tar.Z | gnutar xpf - && uncompress -c < ../ImageAgent/IA-IconList.pkg/IA-IconList.tar.Z | gnutar xpf - && rm -rf /LocalLibrary/Services/ImageAgent.service $APPDIR/IA-IconList.app && (cd Services && gnutar cf - ImageAgent.service) | (cd /LocalLibrary/Services && gnutar xpf -) && gnutar cf - IA-IconList.app | (cd $APPDIR && gnutar xpf -) && chmod -R a+rX,go-w /LocalLibrary/Services/ImageAgent.service $APPDIR/IA-IconList.app && cd $T && rm -rf $T/x.ia"
+    fi
+    applink IA-IconList.app
+    ;;
+  superdraw)
+    # Package payload (normal tar, ./SuperDraw.app). The app holds an XNet licence server (installLicenseServer,
+    # issd6, locald6); the script does not run it, because it edits /etc/rc.local and /etc/inetd.conf.
+    if ! done_already superdraw "$APPDIR/SuperDraw.app"; then
+      put superdraw SuperDraw.4.0.NIHS.b.tar.gz || continue
+      step superdraw "$APPDIR/SuperDraw.app" \
+        "rm -rf $T/x.sd && mkdir $T/x.sd && cd $T/x.sd && gunzip -c $T/SuperDraw.4.0.NIHS.b.tar.gz | gnutar xpf - SuperDraw4.0/SuperDraw.pkg/SuperDraw.tar.Z && mkdir out && cd out && uncompress -c < ../SuperDraw4.0/SuperDraw.pkg/SuperDraw.tar.Z | gnutar xpf - && rm -rf $APPDIR/SuperDraw.app && gnutar cf - SuperDraw.app | (cd $APPDIR && gnutar xpf -) && chmod -R a+rX,go-w $APPDIR/SuperDraw.app && cd $T && rm -rf $T/x.sd"
+    fi
+    applink SuperDraw.app
+    ;;
+  dotfiles) app dotfiles DotFiles.2.0.NIH.b.tar.gz DotFiles.app DotFiles_v.2.0NIH ;;
+  cultureshock)
+    # Package payload only (CultureShock.pkg/CultureShock.tar.Z from Nebula 1995), normal tar with ./CultureShock.app.
+    if ! done_already cultureshock "$APPDIR/CultureShock.app"; then
+      put cultureshock CultureShock.tar.Z || continue
+      step cultureshock "$APPDIR/CultureShock.app" \
+        "rm -rf $T/x.cs && mkdir $T/x.cs && cd $T/x.cs && uncompress -c < $T/CultureShock.tar.Z | gnutar xpf - && rm -rf $APPDIR/CultureShock.app && gnutar cf - CultureShock.app | (cd $APPDIR && gnutar xpf -) && chmod -R a+rX,go-w $APPDIR/CultureShock.app && cd $T && rm -rf $T/x.cs"
+    fi
+    applink CultureShock.app
+    ;;
+  calliope)
+    # Calliope needs the fonts Sonata, Calliope and Figures-Normal. CalliopeLibrary has all three. The script
+    # installs only Calliope and Figures-Normal (no copyright notice; from the author). The Sonata copy there
+    # carries an Adobe copyright, so the user must supply a licensed Sonata font.
+    app calliope Calliope.4038.NI.b.tar.gz Calliope.app
+    if ! done_already calliope-fonts /LocalLibrary/Fonts/Figures-Normal.font; then
+      put calliopelib CalliopeLibrary.d.tar.gz || continue
+      step calliope-fonts /LocalLibrary/Fonts/Figures-Normal.font \
+        "/bin/mkdirs /LocalLibrary/Fonts; chmod 755 /LocalLibrary /LocalLibrary/Fonts; rm -rf $T/x.cl && mkdir $T/x.cl && cd $T/x.cl && gunzip -c $T/CalliopeLibrary.d.tar.gz | gnutar xpf - Calliope/Fonts/Calliope.font Calliope/Fonts/Figures-Normal.font && cd Calliope/Fonts && rm -rf /LocalLibrary/Fonts/Calliope.font /LocalLibrary/Fonts/Figures-Normal.font && gnutar cf - Calliope.font Figures-Normal.font | (cd /LocalLibrary/Fonts && gnutar xpf -) && chmod -R a+rX,go-w /LocalLibrary/Fonts/Calliope.font /LocalLibrary/Fonts/Figures-Normal.font && cd $T && rm -rf $T/x.cl"
+    fi
     ;;
   *) echo "unknown item: $item" >&2 ;;
   esac

@@ -42,3 +42,9 @@ owplugins https://fsck.technology/software/NeXT/next.68k.org%20Archive/otto/html
 owplugins https://fsck.technology/software/NeXT/next.68k.org%20Archive/otto/html/openstep.se/resources/files/mirrors/omnigroup/OpenStep/OmniWebPlugIns/telnet-OWPlugin-1999-10-21-OSM-NIS.gnutar.gz
 owplugins https://fsck.technology/software/NeXT/next.68k.org%20Archive/otto/html/openstep.se/resources/files/mirrors/omnigroup/OpenStep/OmniWebPlugIns/OneTimeSetup-OWPlugin-1999-10-21-OSM-NIS.gnutar.gz
 taskmaster https://discmaster.textfiles.com/file/30708/BGCD_8_Apps.iso/LighthouseApps/TaskMaster-1.81-MIHS/TaskMaster.pkg/TaskMaster.tar.Z
+dotfiles https://archive.org/download/ftpsites_www.nextcube.org/www.nextcube.org.tar/www.nextcube.org/pub/MustHave/NeXTSTEP/tools/DotFiles.2.0.NIH.b.tar.gz
+imageagent https://archive.org/download/ftpsites_www.nextcube.org/www.nextcube.org.tar/www.nextcube.org/pub/MustHave/NeXTSTEP/graphic/ImageAgent.1.2e.NI.b.tar.gz
+calliope https://archive.org/download/ftpsites_www.nextcube.org/www.nextcube.org.tar/www.nextcube.org/pub/MustHave/NeXTSTEP/audio/Calliope.4038.NI.b.tar.gz
+superdraw https://archive.org/download/ftpsites_www.nextcube.org/www.nextcube.org.tar/www.nextcube.org/pub/MustHave/NeXTSTEP/graphic/SuperDraw.4.0.NIHS.b.tar.gz
+cultureshock https://discmaster.textfiles.com/file/33341/NEBULA.bin/Apps/Games/aa_m68k_Intel_Only/CultureShock/CultureShock.pkg/CultureShock.tar.Z
+calliopelib https://archive.org/download/ftpsites_www.nextcube.org/www.nextcube.org.tar/www.nextcube.org/pub/MustHave/NeXTSTEP/audio/CalliopeLibrary.d.tar.gz
