@@ -178,7 +178,7 @@ for item in $ITEMS; do
     applink Create.app
     ;;
   resound)
-    # Resound needs an active sound driver (item sb16, then a reboot); without one it dies with a bus error at launch.
+    # In the trial Resound stopped with a bus error at launch until item sb16 was installed and the guest rebooted.
     # It loads its effect modules (*.rmod) from /LocalLibrary/Resound (README).
     app resound Resound.2.5.NIHS.b.tar.gz Resound.app Resound.2.5
     done_already resound-modules /LocalLibrary/Resound/Zero.rmod ||
