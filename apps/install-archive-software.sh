@@ -201,17 +201,18 @@ for item in $ITEMS; do
     applink OmniPDF.app
     ;;
   theshelf)
+    # GUEST_TMP and /LocalLibrary can be on different disks, and mv cannot move a folder across disks: copy with gnutar.
     # TheShelf needs MiscKit 2.0.5 (MiscFoundation, MiscSupport, MiscAppKit) in /LocalLibrary/Frameworks.
     if ! done_already misckit /LocalLibrary/Frameworks/MiscAppKit.framework; then
       put misckit MiscKit.2.0.5.m.NIS.b.tgz || continue
       step misckit /LocalLibrary/Frameworks/MiscAppKit.framework \
-        "/bin/mkdirs /LocalLibrary/Frameworks; chmod 755 /LocalLibrary /LocalLibrary/Frameworks; rm -rf $T/x.misc && mkdir $T/x.misc && cd $T/x.misc && gunzip -c $T/MiscKit.2.0.5.m.NIS.b.tgz | gnutar xpf - && for f in MiscFoundation MiscSupport MiscAppKit; do rm -rf /LocalLibrary/Frameworks/\$f.framework; mv MiscKit.2.0.5.m.NIS.b/\$f.framework /LocalLibrary/Frameworks/ && chmod -R a+rX,go-w /LocalLibrary/Frameworks/\$f.framework; done; cd $T && rm -rf $T/x.misc"
+        "/bin/mkdirs /LocalLibrary/Frameworks; chmod 755 /LocalLibrary /LocalLibrary/Frameworks; rm -rf $T/x.misc && mkdir $T/x.misc && cd $T/x.misc && gunzip -c $T/MiscKit.2.0.5.m.NIS.b.tgz | gnutar xpf - && cd MiscKit.2.0.5.m.NIS.b && for f in MiscFoundation MiscSupport MiscAppKit; do rm -rf /LocalLibrary/Frameworks/\$f.framework; gnutar cf - \$f.framework | (cd /LocalLibrary/Frameworks && gnutar xpf -) && chmod -R a+rX,go-w /LocalLibrary/Frameworks/\$f.framework; done; cd $T && rm -rf $T/x.misc"
     fi
     # Two shelf bundles also link IconKit 4.2.1 in /LocalLibrary/Frameworks.
     if ! done_already iconkit /LocalLibrary/Frameworks/IconKit.framework; then
       put iconkit IconKit.4.2.1.m.NIS.b.tgz || continue
       step iconkit /LocalLibrary/Frameworks/IconKit.framework \
-        "rm -rf $T/x.ik && mkdir $T/x.ik && cd $T/x.ik && gunzip -c $T/IconKit.4.2.1.m.NIS.b.tgz | gnutar xpf - && mv IconKit.4.2.1.m.NIS.b/IconKit.framework /LocalLibrary/Frameworks/ && chmod -R a+rX,go-w /LocalLibrary/Frameworks/IconKit.framework && cd $T && rm -rf $T/x.ik"
+        "rm -rf $T/x.ik && mkdir $T/x.ik && cd $T/x.ik && gunzip -c $T/IconKit.4.2.1.m.NIS.b.tgz | gnutar xpf - && cd IconKit.4.2.1.m.NIS.b && gnutar cf - IconKit.framework | (cd /LocalLibrary/Frameworks && gnutar xpf -) && chmod -R a+rX,go-w /LocalLibrary/Frameworks/IconKit.framework && cd $T && rm -rf $T/x.ik"
     fi
     app theshelf TheShelf.0.3.3a.m.NIS.bd.tgz TheShelf.app TheShelf.0.3.3a.m.NIS.bd
     ;;

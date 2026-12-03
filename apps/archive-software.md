@@ -68,6 +68,10 @@ All sizes are in bytes.
   IconKit 492 KB, Resound modules 721 KB (about 14 MB in total).
 - OmniPDF and the Omni frameworks use the NeXT Installer tar format. Only `/NextAdmin/Installer.app/installer_bigtar`
   reads it; the script uses it in the guest. All entries are relative (checked with `installer_bigtar -tvf`).
+- User's VM, 2026-12-03: the script installed resound, omnipdf and theshelf with the small-root-disk settings.
+  The first run failed for MiscKit and IconKit: `mv` cannot move a folder from /LocalDisk to the root disk.
+  The script now copies those frameworks with gnutar. Every library that the three apps and the shelf bundles
+  link exists. Root disk free space went from 317418 KB to 303186 KB. The functional checks ran in `trial2` only.
 
 ## Sound result
 
