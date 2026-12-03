@@ -168,6 +168,9 @@ extern char *strdup(const char *);
 extern void _exit(int);
 int waitpid(int pid, int *status, int options);
 void openstep_quick_exit(const char *why);
+extern int gimp_popup_button, gimp_scroll_button;
+void openstep_buttons_init(void *display);
+char *openstep_accel(const char *a);
 #undef WIFEXITED
 #undef WEXITSTATUS
 #undef WIFSIGNALED
@@ -205,6 +208,62 @@ int XShmPutImage() { return 0; }
 void *XShmCreateImage() { return 0; }
 C
 $CC -O2 -c compat/xshm-stub.c -o compat/xshm-stub.o || exit 1
+# Mouse buttons. GIMP opens its image menu on button 3 and scrolls on button 2. The Cub'X
+# server maps the right button to button 2 (xmodmap -pp: physical 2 -> 3, physical 3 -> 2),
+# so the right button scrolled and the image menu never opened. GIMP now reads the pointer
+# map at start: the image menu uses the button that the right (third physical) button sends,
+# and scrolling uses the button that the middle one sends.
+# Alt accelerators. The gimprc gives plug-in accelerators as "Alt<Key>I", and Motif reads Alt
+# as Mod1. Cub'X puts Alt_L, Alt_R, Meta_L and Meta_R on Mod2 (xmodmap -pm), so they did
+# nothing. GIMP now finds the modifier of Meta_L or Alt_L at start, and openstep_accel
+# writes that modifier (for example "Mod2<Key>I") into each plug-in accelerator.
+cat > compat/openstep-buttons.c <<'C'
+#include <X11/Xlib.h>
+#include <X11/keysym.h>
+#include <stdlib.h>
+#include <string.h>
+int gimp_popup_button = 3, gimp_scroll_button = 2;
+static char alt_mod[8] = "Alt";
+static int alt_modifier(Display *d)
+{
+    XModifierKeymap *m = XGetModifierMapping(d);
+    KeyCode want[2]; int i, k, w, r = 0;
+    if (!m) return 0;
+    want[0] = XKeysymToKeycode(d, XK_Meta_L);
+    want[1] = XKeysymToKeycode(d, XK_Alt_L);
+    for (w = 0; w < 2 && !r; w++)
+        for (i = Mod1MapIndex; i <= Mod5MapIndex && !r; i++)
+            for (k = 0; k < m->max_keypermod; k++)
+                if (want[w] && m->modifiermap[i * m->max_keypermod + k] == want[w]) { r = i; break; }
+    XFreeModifiermap(m);
+    return r;
+}
+void openstep_buttons_init(void *display)
+{
+    unsigned char map[16]; int mod;
+    int n = XGetPointerMapping((Display *) display, map, 16);
+    if (n >= 3 && map[2] >= 1 && map[2] <= 5 && map[1] >= 1 && map[1] <= 5 && map[1] != map[2]) {
+        gimp_popup_button = map[2];
+        gimp_scroll_button = map[1];
+    }
+    mod = alt_modifier((Display *) display);
+    if (mod > Mod1MapIndex) { strcpy(alt_mod, "Mod1"); alt_mod[3] = '1' + mod - Mod1MapIndex; }
+}
+/* openstep_accel: a malloc copy of accelerator A, with each "Alt" changed to the Alt modifier. */
+char *openstep_accel(const char *a)
+{
+    const char *p; char *r, *q; int n = 0;
+    for (p = a; (p = strstr(p, "Alt")) != NULL; p += 3) n++;
+    r = malloc(strlen(a) + n * 2 + 1);
+    if (!r) return NULL;
+    for (q = r; *a; )
+        if (strncmp(a, "Alt", 3) == 0) { strcpy(q, alt_mod); q += strlen(alt_mod); a += 3; }
+        else *q++ = *a++;
+    *q = 0;
+    return r;
+}
+C
+$CC -O2 -I$M/include -c compat/openstep-buttons.c -o compat/openstep-buttons.o || exit 1
 
 cp config.h.std config.h || exit 1
 rm -f app/*.o app/gimp plug-ins/*.o
@@ -219,6 +278,24 @@ sed -e 's|fatal_error ("an io occurred with x");|openstep_quick_exit ("lost the 
     -e 's|fatal_error ("%s caught", sig);|openstep_quick_exit (sig);|' \
     app/main.c > app/main.c.new && mv app/main.c.new app/main.c
 egrep 'openstep_quick_exit' app/main.c > /dev/null || { echo "main.c patch failed"; exit 1; }
+if egrep 'openstep_buttons_init' app/main.c > /dev/null; then :; else
+  sed -e 's|^  /\* Handle Xt errors \*/|  openstep_buttons_init (XtDisplay (toplevel));\
+&|' app/main.c > app/main.c.new && mv app/main.c.new app/main.c
+fi
+sed -e 's|^    menu = XmCreatePopupMenu (parent, "_popup", args, n);|    { menu = XmCreatePopupMenu (parent, "_popup", args, n); XtVaSetValues (menu, XmNwhichButton, gimp_popup_button, NULL); }|' \
+    app/buildmenu.c > app/buildmenu.c.new && mv app/buildmenu.c.new app/buildmenu.c
+sed -e 's|bevent->button == 2|bevent->button == gimp_scroll_button|' \
+    app/disp-callbacks.c > app/disp-callbacks.c.new && mv app/disp-callbacks.c.new app/disp-callbacks.c
+for f in gdisplay scroll; do
+  if egrep gimp_scroll_button app/$f.c > /dev/null; then continue; fi
+  sed -e 's|Button2MotionMask|(gimp_scroll_button == 3 ? Button3MotionMask : Button2MotionMask)|' \
+      app/$f.c > app/$f.c.new && mv app/$f.c.new app/$f.c
+done
+sed -e 's|xstrdup (accelerator)|openstep_accel (accelerator)|' \
+    app/plug_in.c > app/plug_in.c.new && mv app/plug_in.c.new app/plug_in.c
+for f in main buildmenu disp-callbacks gdisplay scroll plug_in; do
+  egrep 'gimp_(scroll|popup)_button|openstep_buttons_init|openstep_accel' app/$f.c > /dev/null || { echo "$f.c button patch failed"; exit 1; }
+done
 sed -e "s|search_in_path (\"/usr/local/lib/gimp\", \"gimprc\")|search_in_path (\"$PREFIX/lib\", \"gimprc\")|" \
     app/gimprc.c > app/gimprc.c.new && mv app/gimprc.c.new app/gimprc.c
 
@@ -229,7 +306,7 @@ INC="-include $top/compat/openstep.h -I$top/compat -I$top -I$M/include"
 # -k: the jpeg, png and tiff plug-ins need libraries that the guest does not have.
 (cd plug-ins && $MAKE -k -f Makefile.std CC=$CC "CFLAGS=-O2 $INC" "LINCLUDE=-L$top/compat/lib -L$M/lib")
 (cd app && $MAKE -k -f Makefile.std CC=$CC "CFLAGS=-O2 $INC" "INCLUDE=$INC" "LINCLUDE=-L$M/lib" \
-   "LIBS=$top/compat/openstep-shm.o $top/compat/xshm-stub.o -lXm -lXt -lXext -lX11 -lm") || exit 1
+   "LIBS=$top/compat/openstep-shm.o $top/compat/xshm-stub.o $top/compat/openstep-buttons.o -lXm -lXt -lXext -lX11 -lm") || exit 1
 echo built app/gimp
 
 S=$2; [ -n "$S" ] || exit 0
