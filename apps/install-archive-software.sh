@@ -4,8 +4,9 @@
 # Usage: install-to-guest.sh GUEST VM [ITEM...]
 #   GUEST  path of the guest control script (for example OPENSTEP-x86/guest).
 #   VM     build VM name for "guest -vm VM", or "-" for the default (user's) VM.
-#   ITEM   one or more of: sb16 x11 python perl cvs rcs classdump omniweb xs3mod mpegplay movie doom create emacs.
-#          With no ITEM, the script installs every item that worked in the trial (all but emacs).
+#   ITEM   one or more of: sb16 x11 python perl cvs rcs classdump mpegplay doom samples
+#          (the items that worked in the trial; the default) and the opt-in items
+#          xs3mod omniweb movie create emacs (see archive-software.md for their limits).
 #
 # Environment:
 #   STAGING  folder with the downloads, one subfolder per item (default: the folder of this script).
@@ -23,7 +24,7 @@ shift 2
 STAGING=${STAGING:-$(cd "$(dirname "$0")" && pwd)}
 FORCE=${FORCE:-0}
 export GUEST_TIMEOUT=${GUEST_TIMEOUT:-1800}
-ALL="sb16 x11 python perl cvs rcs classdump omniweb xs3mod mpegplay movie doom create"
+ALL="sb16 x11 python perl cvs rcs classdump mpegplay doom samples"
 ITEMS=${*:-$ALL}
 
 g() { # g CMD: run CMD in the guest; retry while another client holds the socket.
@@ -93,12 +94,12 @@ for item in $ITEMS; do
     # The SoundBlaster16 driver ships with OPENSTEP 4.2 in /usr/Devices. This step only activates it.
     # The QEMU VM needs: -device sb16,audiodev=...,iobase=0x220,irq=5,dma=1,dma16=5.
     step sb16 /usr/Devices/SoundBlaster16.config/Instance0.table \
-      "cd /usr/Devices && cp -p System.config/Instance0.table System.config/Instance0.table.pre-sb16 && (egrep 'Active Drivers.*SoundBlaster16' System.config/Instance0.table >/dev/null || sed 's/^\"Active Drivers\" = \"\\(.*\\)\";/\"Active Drivers\" = \"\\1 SoundBlaster16\";/' System.config/Instance0.table.pre-sb16 > $T/sys.table && cp $T/sys.table System.config/Instance0.table) && chmod 644 System.config/Instance0.table && cp SoundBlaster16.config/Default.table SoundBlaster16.config/Instance0.table && chmod 644 SoundBlaster16.config/Instance0.table && echo 'reboot the guest to load the driver'"
+      "cd /usr/Devices && S=System.config/Instance0.table && { [ -f \$S.pre-sb16 ] || cp -p \$S \$S.pre-sb16; } && if egrep 'Active Drivers.*SoundBlaster16' \$S >/dev/null; then :; else sed 's/^\"Active Drivers\" = \"\\(.*\\)\";/\"Active Drivers\" = \"\\1 SoundBlaster16\";/' \$S > $T/sys.table && cp $T/sys.table \$S; fi && chmod 644 \$S && cp SoundBlaster16.config/Default.table SoundBlaster16.config/Instance0.table && chmod 644 SoundBlaster16.config/Instance0.table && egrep 'Active Drivers' \$S && echo 'reboot the guest to load the driver'"
     ;;
   x11)
     # Xnext 3.03 (shareware, US\$20) and X11R6.3. The README names basic, lib and fonts plus the server.
     if ! done_already x11r63 /usr/X11R6.3/bin/xterm; then
-      for f in X11R6.3-basic.m.NIS.b.tgz X11R6.3-lib.m.NIS.b.tgz X11R6.3-fonts.m.d.tgz; do put x11r63 "$f" || continue 3; done
+      for f in X11R6.3-basic.m.NIS.b.tgz X11R6.3-lib.m.NIS.b.tgz X11R6.3-fonts.m.d.tgz; do put x11r63 "$f" || continue 2; done
       step x11r63 /usr/X11R6.3/bin/xterm \
         "cd /usr && for f in X11R6.3-basic.m.NIS.b.tgz X11R6.3-lib.m.NIS.b.tgz X11R6.3-fonts.m.d.tgz; do gunzip -c $T/\$f | gnutar xpf -; done; chmod -R a+rX,go-w /usr/X11R6.3"
     fi
@@ -142,9 +143,10 @@ for item in $ITEMS; do
   omniweb)  app omniweb OmniWeb-3.1rc2a-OSM-NIS.gnutar.gz OmniWeb.app ;;
   xs3mod)   app xs3mod XS3mod.1.1.NI.b.tar.gz XS3mod.app XS3mod.1.1.NI.b ;;
   mpegplay) app mpegplay MPEGPlay.2.6.NIHS.b.tar.gz MPEG_Play.app ;;
-  movie)
-    app movie Movie.3.0.NIHS.bs.tar.gz Movie.app Movie3.0
+  movie)    app movie Movie.3.0.NIHS.bs.tar.gz Movie.app Movie3.0 ;;
+  samples)
     # Sample files for a quick test: the MPEG-1 clips from the Movie archive.
+    # The XM sample anne-sop.xm comes with XS3mod (in XS3mod.app).
     done_already samples /usr/local/share/sw-samples/hula_small.mpg ||
     { put movie Movie.3.0.NIHS.bs.tar.gz && step samples /usr/local/share/sw-samples/hula_small.mpg \
       "/bin/mkdirs /usr/local/share/sw-samples; chmod 755 /usr/local/share /usr/local/share/sw-samples; cd /usr/local/share/sw-samples && gunzip -c $T/Movie.3.0.NIHS.bs.tar.gz | gnutar xf - Movie3.0/hula_small.mpg Movie3.0/objects.mpeg && mv Movie3.0/* . && rmdir Movie3.0 && chmod 644 *"; }
