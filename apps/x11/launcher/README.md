@@ -29,6 +29,8 @@ Then copy `/src/launchers/XEphem.app` to `/LocalDisk/Apps/X11/` in the user VM, 
 - Workspace accepts an app only if its executable has an `__ICON` segment, with the sections
   `__header` and `app`. Without it, Workspace logs "Cannot exec NAME.app: (not a valid program)".
   The script links each stub with `-segcreate`, so each launcher has its own executable.
+- With Bowman, each new X window waits for a placement click, and Bowman grabs the server
+  meanwhile. A launcher that starts during that time waits in its display check until the click.
 - The launch log is `/tmp/x11launch.$USER.log`.
 
 ## Icons in use

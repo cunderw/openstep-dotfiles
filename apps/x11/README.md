@@ -61,7 +61,11 @@ The user VM has `LinCity.app`, `Xconq.app` and `XEphem.app` in `/LocalDisk/Apps/
 A double-click starts Cub'X if necessary, then the app.
 
 - Test 1 (Cub'X stopped, `open /LocalApps/XEphem.app`): pass. The launcher started Cub'X, then XEphem.
+- Test 2 (Cub'X running, `open` on each launcher): pass for LinCity, Xconq and XEphem.
+- Workspace shows the three icons in File Viewer.
 - There is no launcher for GIMP, because GIMP does not work.
+- Bowman places each new window by hand: it shows an outline and waits for a click.
+  While it waits, it grabs the X server. Other X apps and the launchers' display check wait until the click.
 
 ## Build
 
