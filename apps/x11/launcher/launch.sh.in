@@ -1,0 +1,26 @@
+#!/bin/sh
+# Start an X11 app on the Cub'X-Window display (:0).
+# If no X display answers, start Cub'X first and wait at most 120 s for it.
+# make-x11-launcher.sh puts the app command in place of @CMD@.
+CMD='@CMD@'
+DISPLAY=:0; export DISPLAY
+PATH=/usr/X11R6/bin:/usr/ucb:/bin:/usr/bin:/usr/local/bin; export PATH
+LOG=/tmp/x11launch.${USER:-user}.log
+XD=/usr/X11R6/bin/xdpyinfo
+if $XD >/dev/null 2>&1; then
+  :
+else
+  echo "`date`: start Cub'X" >> $LOG
+  /usr/bin/open /LocalApps/CubXWindow.app
+  n=0
+  until $XD >/dev/null 2>&1; do
+    if [ $n -ge 120 ]; then
+      echo "`date`: display :0 did not answer in 120 s" >> $LOG
+      exit 1
+    fi
+    sleep 2
+    n=`expr $n + 2`
+  done
+fi
+echo "`date`: start $CMD" >> $LOG
+exec $CMD >> $LOG 2>&1
