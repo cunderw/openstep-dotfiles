@@ -55,11 +55,30 @@ cat > compat/openstep-shm.c <<'C'
 #include <stdio.h>
 #include <errno.h>
 #include <unistd.h>
+#include <string.h>
 #include "sys/shm.h"
 #define MAXSEG 256
 static struct { vm_address_t addr; vm_size_t size; } seg[MAXSEG];
 static int counter;
+static int made[MAXSEG]; /* segments that this process made and did not remove yet */
 static void segpath(int id, char *buf) { sprintf(buf, "/tmp/.gimp-shm-%d", id); }
+static void remember(int id, int keep)
+{
+    int i;
+    for (i = 0; i < MAXSEG; i++)
+        if (keep ? made[i] == 0 : made[i] == id) { made[i] = keep ? id : 0; return; }
+}
+/* openstep_quick_exit: exit without X or Xt calls. GIMP's own exit path (fatal_error ->
+   app_exit) calls X again, and after a lost X connection or in a signal handler it loops
+   for ever. This removes the segment files of this process and ends it. The plug-ins get
+   end of file on their pipes and stop. */
+void openstep_quick_exit(const char *why)
+{
+    char p[64]; int i;
+    for (i = 0; i < MAXSEG; i++) if (made[i]) { segpath(made[i], p); unlink(p); made[i] = 0; }
+    write(2, "gimp: ", 6); write(2, why, strlen(why)); write(2, ", exit\n", 7);
+    _exit(1);
+}
 int shmget(key_t key, int size, int flags)
 {
     char p[64]; int id, fd;
@@ -70,6 +89,7 @@ int shmget(key_t key, int size, int flags)
     if (size < 1) size = 1;
     if (lseek(fd, size - 1, 0) < 0 || write(fd, "", 1) != 1) { close(fd); unlink(p); return -1; }
     close(fd);
+    remember(id, 1);
     return id;
 }
 void *shmat(int id, const void *addr, int flags)
@@ -99,7 +119,7 @@ int shmdt(const void *addr)
 int shmctl(int id, int cmd, struct shmid_ds *buf)
 {
     char p[64];
-    if (cmd == IPC_RMID) { segpath(id, p); return unlink(p); }
+    if (cmd == IPC_RMID) { remember(id, 0); segpath(id, p); return unlink(p); }
     errno = EINVAL; return -1;
 }
 C
@@ -147,6 +167,7 @@ typedef unsigned short mode_t;
 extern char *strdup(const char *);
 extern void _exit(int);
 int waitpid(int pid, int *status, int options);
+void openstep_quick_exit(const char *why);
 #undef WIFEXITED
 #undef WEXITSTATUS
 #undef WIFSIGNALED
@@ -192,6 +213,12 @@ rm -f app/*.o app/gimp plug-ins/*.o
 sed -e "s|\"~/:/usr/local/lib/gimp\"|\"~/:$PREFIX/lib\"|" \
     -e '/GimpNmitShm, GimpCMitShm/,/(XtPointer) True/s|(XtPointer) True|(XtPointer) False|' \
     app/resource.h > app/resource.h.new && mv app/resource.h.new app/resource.h
+# A lost X connection (a window manager can kill the client) and SIGTERM call fatal_error,
+# and its exit path calls X again: GIMP then spins and ignores SIGTERM. Exit at once instead.
+sed -e 's|fatal_error ("an io occurred with x");|openstep_quick_exit ("lost the X connection");|' \
+    -e 's|fatal_error ("%s caught", sig);|openstep_quick_exit (sig);|' \
+    app/main.c > app/main.c.new && mv app/main.c.new app/main.c
+egrep 'openstep_quick_exit' app/main.c > /dev/null || { echo "main.c patch failed"; exit 1; }
 sed -e "s|search_in_path (\"/usr/local/lib/gimp\", \"gimprc\")|search_in_path (\"$PREFIX/lib\", \"gimprc\")|" \
     app/gimprc.c > app/gimprc.c.new && mv app/gimprc.c.new app/gimprc.c
 
