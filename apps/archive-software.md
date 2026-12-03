@@ -19,7 +19,7 @@ STAGING=/path/to/staging apps/install-archive-software.sh /path/to/guest apps em
 - The script skips an item that is already installed. `FORCE=1` installs it again.
 - Run it only when the guest is idle. Reboot the guest after `sb16`.
 - The default list has the items with result "works": sb16 x11 python perl cvs rcs classdump mpegplay doom samples.
-- Opt-in items (name them on the command line): xs3mod omniweb movie create emacs.
+- Opt-in items (name them on the command line): xs3mod omniweb movie create emacs resound omnipdf theshelf.
 - Small root disk: set `APPDIR=/LocalDisk/Apps X11DIR=/LocalDisk GUEST_TMP=/LocalDisk/tmp-sw`. The script then puts the
   .app folders in APPDIR with a symbolic link in `/LocalApps` each, and X11R6.3 in X11DIR with links `/usr/X11R6.3` and `/usr/X11R6`.
   Workspace opens an app through the link at once. `open -a NAME` finds it only after the next login (Workspace restart).
@@ -50,6 +50,24 @@ All sizes are in bytes.
 | Movie 3.0 | Video player | https://ftp.nice.ch/pub/next/graphics/movie/Movie.3.0.NIHS.bs.tar.gz (3694801) | 47bac86eff81b46673cb90732408874abd8d681c7782a657e0ca1526206ce251 | Free ("Copyright: none", README) | gnutar into `/LocalApps` | `/LocalApps/Movie.app` | launches (opt-in) | The process starts and the dock icon shows. Opening a file was not tested. |
 | Sample files | Media samples | from the Movie archive (above) and XS3mod archive | see the two rows above | as the parent archive | gnutar (item `samples`) | `/usr/local/share/sw-samples/hula_small.mpg`, `objects.mpeg`; XM in `/LocalApps/XS3mod.app/anne-sop.xm` | works | MPEG-1 clips and an XM module. |
 | NeXTdoom 1.2 | Game | https://fsck.technology/software/NeXT/next.68k.org%20Archive/otto/html/openstep.se/resources/files/mirrors/games/id/NeXTdoom1_2.tar.gz (2156333) | 2f67c2a3d39be2ac7076961c863a35e2477696eabb9e2830dd7ef733af439091 | id Software shareware (doom1.wad is the shareware episode) | gnutar into `/LocalApps` | `/LocalApps/Doom.app` | works | Fat binary (m68k, i486). The demo plays in a small "VGA Console" window. It uses 100% CPU. |
+| Resound 2.5 | Sound editor | https://ftp.nice.ch/pub/next/audio/editor/Resound.2.5.NIHS.b.tar.gz (866993) | 3d86c0b41aa9d1c43a7593c817ef0fabd21d37ae1a1afccbf84dd325fbf19dec | Not stated in the archive (freely distributed NEXTSTEP 3.x app) | gnutar into APPDIR; the effect modules (`*.rmod`) into `/LocalLibrary/Resound` (README) | `APPDIR/Resound.app` (1786 KB), `/LocalLibrary/Resound` (721 KB) | works (opt-in, batch 2) | NEXTSTEP 3.x binary (i486 slice, 3.x shlibs). Needs an active sound driver (item `sb16` and a reboot): without one it stops with a bus error in `_init_shlibs` while it loads its nib. With SB16 it opened `Basso.snd` and showed the waveform. Play: QEMU `wavcapture` recorded 8192 frames, peak 9798. Edit: a drag selection, Edit > Delete and Document > Save changed the file from 3776 to 3476 samples. |
+| OmniPDF 3.0b4b | PDF viewer | https://fsck.technology/software/NeXT/next.68k.org%20Archive/otto/html/openstep.se/resources/files/mirrors/omnigroup/OpenStep/OmniPDF-3.0b4b-OSM-NIS.pkg.tar.gz (746166) | cb5ea64047a77631bb4aafe718659f310a42aec7a2d65ae6cbbc7d40d61bc6cd | Omni free single-user licence (`OmniPDF-FreeSingleUser.omnilicense` in the bundle) | Package payload with `installer_bigtar` into APPDIR | `APPDIR/OmniPDF.app` (1565 KB) | works (opt-in, batch 2) | i486 slice. Needs the Omni frameworks 1998G (next row). It opened a one-page PDF 1.2 test file (Helvetica text and a blue rectangle) and drew both correctly. |
+| Omni Frameworks 1998G2 | Library (for OmniPDF) | https://fsck.technology/software/NeXT/next.68k.org%20Archive/otto/html/openstep.se/resources/files/mirrors/omnigroup/OpenStep/OmniFrameworks-1998G2-OSM-NIS.pkg.tar.gz (3674762) | b80d02a1dbf19fbd4645cbfb583a7f12e8f40429ab41316f7ff57a33a986910d | Omni licence (not read; `OmniSourceLicense.html` is on the mirror) | Package payload with `installer_bigtar` into `/LocalLibrary/Frameworks` (part of item `omnipdf`) | `/LocalLibrary/Frameworks/O*.framework` (12 frameworks, 8257 KB) | works | Version folder `1998G`, the version that OmniPDF links. OmniWeb 3.1 has its own 1999C copies inside its bundle, so the two do not collide. |
+| TheShelf 0.3.3a | Workspace shelf tool | https://discmaster.textfiles.com/file/29330/Peanuts-Update.iso/OpenStep/tools/workspace/TheShelf.0.3.3a.m.NIS.bd.tgz (309678) | 7861e76faba124e68e223b551a11bfbf7a567bcdd2092a7e2e35f1dc29b7f082 | GPL (README) | gnutar into APPDIR | `APPDIR/TheShelf.app` (1176 KB) | works (opt-in, batch 2) | Needs MiscKit 2.0.5 and IconKit 4.2.1 (next rows). It opens a shelf panel across the bottom of the screen with the tabs Processes, Applications, Documents and Temporary; the Processes tab lists the running apps. |
+| MiscKit 2.0.5 frameworks | Library (for TheShelf) | https://discmaster.textfiles.com/file/29330/Peanuts-Update.iso/OpenStep/developer/resources/MiscKit.2.0.5.m.NIS.b.tgz (1293811) | 00a77d775ceead5d0b64a9fb5b7a3bf47f4c8074f8750b8569fa16f5acdd97ae | MiscKit licence (not stated in this binary archive) | gnutar; MiscFoundation, MiscSupport, MiscAppKit into `/LocalLibrary/Frameworks` (part of item `theshelf`) | `/LocalLibrary/Frameworks/Misc*.framework` (4762 KB) | works | MiscEOF is not installed (TheShelf does not use it). |
+| IconKit 4.2.1 framework | Library (for TheShelf) | https://discmaster.textfiles.com/file/29330/Peanuts-Update.iso/OpenStep/developer/resources/IconKit.4.2.1.m.NIS.b.tgz (135287) | 0dfad7de5eb0ee6816eac9113cb07922943d201be9860c2c9368e1655928e76e | Unclear. The 1997 port announcement says the original author did not give the source away explicitly. | gnutar into `/LocalLibrary/Frameworks` (part of item `theshelf`) | `/LocalLibrary/Frameworks/IconKit.framework` (492 KB) | works | The shelf bundles ApplicationTrayShelf and IconViewShelf link it. Without it, dyld stops TheShelf. |
+| Eval | Objective-C and PostScript evaluator (service) | https://ftp.nice.ch/pub/next/developer/apps/Eval.NIHS.bs.tar.gz (29376) | 134264dbe5acd4d75e0715c6ea00297d77ab350d5dbbec47f6a9604102dad3b7 | Not stated (Glen Diener, CCRMA; freely distributed) | not installed | none | fails | NEXTSTEP 3.x binary. gnutar skips every entry of this archive without an error; the NeXT `/bin/tar` reads it. The app launches. After a new login its services Eval/ObjC, Eval/PostScript and Eval/Show Transcript register, and Show Transcript opens the Transcript window. But Eval/ObjC (`[Eval printf: ...]`) and Eval/PostScript return no output: Eval does not start its `cc` step. Not in the script. |
+
+## Batch 2 result (2026-12-03)
+
+- Trial VM: build VM `trial2` (overlay on the default base, `OPENSTEP_SOUND=1`), with APPDIR=/LocalDisk/Apps,
+  X11DIR=/LocalDisk and GUEST_TMP=/LocalDisk/tmp-sw.
+- Works: Resound (open, play, edit, save), OmniPDF (opens and draws a PDF), TheShelf (shelf panel opens).
+- Fails: Eval (services register, but evaluation gives no output).
+- The new dependencies go into `/LocalLibrary` on the root disk: Omni frameworks 8257 KB, MiscKit 4762 KB,
+  IconKit 492 KB, Resound modules 721 KB (about 14 MB in total).
+- OmniPDF and the Omni frameworks use the NeXT Installer tar format. Only `/NextAdmin/Installer.app/installer_bigtar`
+  reads it; the script uses it in the guest. All entries are relative (checked with `installer_bigtar -tvf`).
 
 ## Sound result
 
@@ -82,7 +100,7 @@ setenv DISPLAY localhost:0.0
 
 - Each archive was listed before unpacking. No entry has an absolute path or `..`.
 - Symbolic links: cvs, perl and rcs have a link `X.pkg/X.tar.Z -> /tmp/##gzip_package##X.tar.Z` (the gzip_package installer trick). Emacs has two relative links inside Emacs.app. The install does not follow them.
-- i386 slices (`lipo -info`, `file`): Xnext, X11 clients and libraries, Python, Gdbm, Perl (i486), CVS, RCS, class-dump (i486), Create (i486), OmniWeb, XS3mod, MPEGPlay, Movie (i486), Doom (i486).
+- i386 slices (`lipo -info`, `file`): Resound (i486) and its modules, OmniPDF (i486), Omni frameworks, TheShelf, MiscKit, IconKit, Eval, Xnext, X11 clients and libraries, Python, Gdbm, Perl (i486), CVS, RCS, class-dump (i486), Create (i486), OmniWeb, XS3mod, MPEGPlay, Movie (i486), Doom (i486).
 - No code from the archives ran on the Mac.
 
 ## Not done

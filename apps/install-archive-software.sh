@@ -6,7 +6,8 @@
 #   VM     build VM name for "guest -vm VM", or "-" for the default (user's) VM.
 #   ITEM   one or more of: sb16 x11 python perl cvs rcs classdump mpegplay doom samples
 #          (the items that worked in the trial; the default) and the opt-in items
-#          xs3mod omniweb movie create emacs (see archive-software.md for their limits).
+#          xs3mod omniweb movie create emacs resound omnipdf theshelf
+#          (see archive-software.md for their limits).
 #
 # Environment:
 #   STAGING  folder with the downloads, one subfolder per item (default: the folder of this script).
@@ -80,7 +81,7 @@ step() {
 # applink APP: if APPDIR is not /LocalApps, link /LocalApps/APP to APPDIR/APP (never replace a real folder).
 applink() {
   [ "$APPDIR" = /LocalApps ] && return 0
-  step "$1-link" "/LocalApps/$1" "[ -d /LocalApps ] || { mkdir /LocalApps; chmod 755 /LocalApps; }; if [ -h /LocalApps/$1 ]; then rm /LocalApps/$1; fi; [ -d /LocalApps/$1 ] || ln -s $APPDIR/$1 /LocalApps/$1"
+  step "$1-link" "/LocalApps/$1" "[ -d $APPDIR/$1 ] || exit 1; [ -d /LocalApps ] || { mkdir /LocalApps; chmod 755 /LocalApps; }; if [ -h /LocalApps/$1 ]; then rm /LocalApps/$1; fi; [ -d /LocalApps/$1 ] || ln -s $APPDIR/$1 /LocalApps/$1"
 }
 
 # app ITEM FILE APPNAME [SUBDIR]: unpack a .tar.gz that holds an .app folder and move it to APPDIR.
@@ -175,6 +176,44 @@ for item in $ITEMS; do
     pkg create Create.5.2.1.m.NIS.b.tar.gz Create.5.2.1.m.NIS.b/Create.pkg/Create.tar.Z $APPDIR $APPDIR/Create.app
     g "chmod -R a+rX,go-w $APPDIR/Create.app" >/dev/null
     applink Create.app
+    ;;
+  resound)
+    # Resound needs an active sound driver (item sb16, then a reboot); without one it dies with a bus error at launch.
+    # It loads its effect modules (*.rmod) from /LocalLibrary/Resound (README).
+    app resound Resound.2.5.NIHS.b.tar.gz Resound.app Resound.2.5
+    done_already resound-modules /LocalLibrary/Resound/Zero.rmod ||
+    { put resound Resound.2.5.NIHS.b.tar.gz && step resound-modules /LocalLibrary/Resound/Zero.rmod \
+      "/bin/mkdirs /LocalLibrary/Resound; chmod 755 /LocalLibrary /LocalLibrary/Resound; cd /LocalLibrary/Resound && gunzip -c $T/Resound.2.5.NIHS.b.tar.gz | gnutar xf - Resound.2.5/Modules && mv Resound.2.5/Modules/*.rmod . && rm -rf Resound.2.5 && chmod -R a+rX,go-w /LocalLibrary/Resound"; }
+    ;;
+  omnipdf)
+    # The package payloads use the NeXT Installer tar format. Only installer_bigtar reads it.
+    # OmniPDF links to the Omni frameworks 1998G in /LocalLibrary/Frameworks (OmniFrameworks 1998G2 package).
+    if ! done_already omnifw /LocalLibrary/Frameworks/OmniFoundation.framework/Versions/1998G; then
+      put omnifw OmniFrameworks-1998G2-OSM-NIS.pkg.tar.gz || continue
+      step omnifw /LocalLibrary/Frameworks/OmniFoundation.framework/Versions/1998G \
+        "/bin/mkdirs /LocalLibrary/Frameworks; chmod 755 /LocalLibrary /LocalLibrary/Frameworks; rm -rf $T/x.omnifw && mkdir $T/x.omnifw && cd $T/x.omnifw && gunzip -c $T/OmniFrameworks-1998G2-OSM-NIS.pkg.tar.gz | gnutar xpf - && uncompress -c < OmniFrameworks.pkg/OmniFrameworks.tar.Z > f.tar && cd /LocalLibrary/Frameworks && /NextAdmin/Installer.app/installer_bigtar -xpf $T/x.omnifw/f.tar && chmod -R a+rX,go-w /LocalLibrary/Frameworks/O* && cd $T && rm -rf $T/x.omnifw"
+    fi
+    if ! done_already omnipdf "$APPDIR/OmniPDF.app"; then
+      put omnipdf OmniPDF-3.0b4b-OSM-NIS.pkg.tar.gz || continue
+      step omnipdf "$APPDIR/OmniPDF.app" \
+        "rm -rf $T/x.omnipdf && mkdir $T/x.omnipdf && cd $T/x.omnipdf && gunzip -c $T/OmniPDF-3.0b4b-OSM-NIS.pkg.tar.gz | gnutar xpf - && uncompress -c < OmniPDF.pkg/OmniPDF.tar.Z > o.tar && cd $APPDIR && rm -rf OmniPDF.app && /NextAdmin/Installer.app/installer_bigtar -xpf $T/x.omnipdf/o.tar && chmod -R a+rX,go-w $APPDIR/OmniPDF.app && cd $T && rm -rf $T/x.omnipdf"
+    fi
+    applink OmniPDF.app
+    ;;
+  theshelf)
+    # TheShelf needs MiscKit 2.0.5 (MiscFoundation, MiscSupport, MiscAppKit) in /LocalLibrary/Frameworks.
+    if ! done_already misckit /LocalLibrary/Frameworks/MiscAppKit.framework; then
+      put misckit MiscKit.2.0.5.m.NIS.b.tgz || continue
+      step misckit /LocalLibrary/Frameworks/MiscAppKit.framework \
+        "/bin/mkdirs /LocalLibrary/Frameworks; chmod 755 /LocalLibrary /LocalLibrary/Frameworks; rm -rf $T/x.misc && mkdir $T/x.misc && cd $T/x.misc && gunzip -c $T/MiscKit.2.0.5.m.NIS.b.tgz | gnutar xpf - && for f in MiscFoundation MiscSupport MiscAppKit; do rm -rf /LocalLibrary/Frameworks/\$f.framework; mv MiscKit.2.0.5.m.NIS.b/\$f.framework /LocalLibrary/Frameworks/ && chmod -R a+rX,go-w /LocalLibrary/Frameworks/\$f.framework; done; cd $T && rm -rf $T/x.misc"
+    fi
+    # Two shelf bundles also link IconKit 4.2.1 in /LocalLibrary/Frameworks.
+    if ! done_already iconkit /LocalLibrary/Frameworks/IconKit.framework; then
+      put iconkit IconKit.4.2.1.m.NIS.b.tgz || continue
+      step iconkit /LocalLibrary/Frameworks/IconKit.framework \
+        "rm -rf $T/x.ik && mkdir $T/x.ik && cd $T/x.ik && gunzip -c $T/IconKit.4.2.1.m.NIS.b.tgz | gnutar xpf - && mv IconKit.4.2.1.m.NIS.b/IconKit.framework /LocalLibrary/Frameworks/ && chmod -R a+rX,go-w /LocalLibrary/Frameworks/IconKit.framework && cd $T && rm -rf $T/x.ik"
+    fi
+    app theshelf TheShelf.0.3.3a.m.NIS.bd.tgz TheShelf.app TheShelf.0.3.3a.m.NIS.bd
     ;;
   *) echo "unknown item: $item" >&2 ;;
   esac

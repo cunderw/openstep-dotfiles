@@ -20,3 +20,9 @@ mpegplay https://ftp.nice.ch/pub/next/graphics/movie/MPEGPlay.2.6.NIHS.b.tar.gz
 movie https://ftp.nice.ch/pub/next/graphics/movie/Movie.3.0.NIHS.bs.tar.gz
 doom https://fsck.technology/software/NeXT/next.68k.org%20Archive/otto/html/openstep.se/resources/files/mirrors/games/id/NeXTdoom1_2.tar.gz
 gdbm https://discmaster.textfiles.com/file/29330/Peanuts-Update.iso/OpenStep/unix/developer/language/c_and_friends/gdbm.framework.b.NIS.tgz
+resound https://ftp.nice.ch/pub/next/audio/editor/Resound.2.5.NIHS.b.tar.gz
+omnipdf https://fsck.technology/software/NeXT/next.68k.org%20Archive/otto/html/openstep.se/resources/files/mirrors/omnigroup/OpenStep/OmniPDF-3.0b4b-OSM-NIS.pkg.tar.gz
+theshelf https://discmaster.textfiles.com/file/29330/Peanuts-Update.iso/OpenStep/tools/workspace/TheShelf.0.3.3a.m.NIS.bd.tgz
+misckit https://discmaster.textfiles.com/file/29330/Peanuts-Update.iso/OpenStep/developer/resources/MiscKit.2.0.5.m.NIS.b.tgz
+omnifw https://fsck.technology/software/NeXT/next.68k.org%20Archive/otto/html/openstep.se/resources/files/mirrors/omnigroup/OpenStep/OmniFrameworks-1998G2-OSM-NIS.pkg.tar.gz
+iconkit https://discmaster.textfiles.com/file/29330/Peanuts-Update.iso/OpenStep/developer/resources/IconKit.4.2.1.m.NIS.b.tgz
