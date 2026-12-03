@@ -172,7 +172,7 @@ Cub'X-Window 5.0 (Intuitive Systems, 1995) is a commercial X11R6 server. It need
 
 - The default mode is "inside NeXTSTEP". Each X top-level window is a separate WindowServer window on the Workspace desktop (rootless). X windows and OPENSTEP windows can overlap in any order.
 - Other modes: "inside with X root window", "inside with one layer", and "outside" (full screen). Set the mode in Preferences, or with `dwrite CubXWindow Screen0Run Inside|InsideWithXRoot|InsideOneLayer|Outside` as the user.
-- The system `xinitrc` starts `mwm` if `/usr/X11R5/bin/mwm` exists, else `twm`. It also starts the "Login" xterm.
+- The original system `xinitrc` starts `mwm` if `/usr/X11R5/bin/mwm` exists, else `twm`. It also starts the "Login" xterm. In the user's VM, Bowman is now the default (see below).
 - Bowman (`/usr/X11R6/bin/bowman`) gives NeXT-style title bars with miniaturize and close buttons, and NeXT-style miniwindows. Bowman draws `xclock` with no title (`system.bowmanrc`). Cub'X has no SHAPE extension, so Xlib prints "extension SHAPE missing" for Bowman.
 - Hide and unhide of CubXWindow.app hide and show all X windows.
 
@@ -182,6 +182,34 @@ Cub'X-Window 5.0 (Intuitive Systems, 1995) is a commercial X11R6 server. It need
 - This replaces the X11R6.3 link `/usr/X11R6 -> X11R6.3`. `/usr/X11R6.3` does not change.
 - Xnext 3.03 still runs after the change. The X11R6.3 `xclock` and `xterm` drew in the Xnext window with the Cub'X links in place.
 - To restore the old link: `rm /usr/X11R6 && ln -s X11R6.3 /usr/X11R6`.
+
+### Bowman as the default window manager
+
+How Cub'X selects its startup file:
+
+- CubXWindow.app runs `startx -- :0 -fe_context ... -inside ...`. The app gives no client file to `startx`.
+- `startx` uses `$HOME/.xinitrc` if it exists. Else it uses `/usr/X11R6/lib/X11/xinit/xinitrc`, which is the file in the app.
+- The app strings show no window manager setting. The only per-user file in the strings is `~/.cubxlauncher`, the Launcher configuration.
+- Xnext also reads `~/.xinitrc` (with csh). It does not read the system `xinitrc`. Thus a `~/.xinitrc` changes Xnext too, and the system `xinitrc` changes only Cub'X.
+
+The change (2026-12-03, user's VM, as root):
+
+```sh
+X=/LocalDisk/Apps/CubXWindow.app/X11R6/lib/X11
+cd $X/xinit && cp -p xinitrc xinitrc.orig
+sed -e 's#^if \[ -f /usr/X11R5/bin/mwm \]; then#if [ -f /usr/X11R6/bin/bowman ]; then#' \
+    -e 's#^  /usr/X11R5/bin/mwm  &#  /usr/X11R6/bin/bowman \&#' xinitrc.orig > xinitrc
+cd $X/bowman && cp -p system.bowmanrc system.bowmanrc.orig
+sed -e 's/^Module Wharf/# Module Wharf (off: the OPENSTEP dock covers it)/' \
+    system.bowmanrc.orig > system.bowmanrc
+chmod 644 $X/xinit/xinitrc $X/bowman/system.bowmanrc
+```
+
+- The `xinitrc` now starts Bowman if `/usr/X11R6/bin/bowman` exists, else `twm`. The "Login" xterm does not change.
+- Wharf is off. Its geometry `63x384-1+10` puts it at the top right, under the OPENSTEP dock. Its buttons start `xclock`, `xbiff`, `xv`, `xpaint` and `netscape`. `xpaint` and `netscape` are not installed. Start Wharf by hand from the Bowman "Modules" menu.
+- Test: Cub'X started `xinit`, `bowman` and the Login xterm with no manual step. Bowman drew a NeXT-style title bar on the Login xterm. After a Cub'X quit, Xnext started as before (licence panel, empty 800x600 screen, because `~/.xinitrc` does not exist).
+- To undo: `cd $X/xinit && cp -p xinitrc.orig xinitrc`, and `cd $X/bowman && cp -p system.bowmanrc.orig system.bowmanrc`.
+- A reinstall of Cub'X replaces both files. Do the change again after a reinstall.
 
 ## Checks on the Mac
 
