@@ -2,7 +2,7 @@
 # install-to-guest.sh: install the archive software that passed the trial into an OPENSTEP 4.2 guest.
 #
 # Usage: install-to-guest.sh GUEST VM [ITEM...]
-#   GUEST  path of the guest control script (for example OPENSTEP-x86/guest).
+#   GUEST  path of the guest control script (for example openstep-qemu-env/guest).
 #   VM     build VM name for "guest -vm VM", or "-" for the default (user's) VM.
 #   ITEM   one or more of: sb16 x11 python perl cvs rcs classdump mpegplay doom samples
 #          (the items that worked in the trial; the default) and the opt-in items
