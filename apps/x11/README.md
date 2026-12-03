@@ -8,7 +8,7 @@ openstep-pkg dev packages. Build in a build VM, not in the user VM.
 | LinCity | 1.09 | Xlib | `build-lincity.sh` | Works under Cub'X |
 | Xconq | 7.2.2 | Xaw | `build-xconq.sh` | Works under Cub'X |
 | XEphem | 3.5.2 | Motif 1.2 | `build-xephem.sh` | Works under Cub'X |
-| GIMP | 0.54.1 | Motif 1.2 | `build-gimp.sh` | See "GIMP" below |
+| GIMP | 0.54.1 | Motif 1.2 | `build-gimp.sh` | Starts; painting does not work (see "GIMP") |
 
 ## Sources
 
@@ -64,6 +64,20 @@ sh build-gimp.sh    /usr/local/cubx-build/X11R5 /src/out   # in gimp
 ```
 
 ## GIMP
+
+Test result under Cub'X (2026-12-03):
+
+- GIMP starts. The toolbox opens, and Ctrl+N gives the New Image dialog.
+- New Image makes a 256x256 RGB image window. Its buffer is a 196608-byte shm file in `/tmp`, filled white.
+- Painting does not work. Paintbrush strokes and clicks do not change the buffer, and GIMP uses no CPU.
+  The cause is not known. The time box ended before a debug.
+- Alt key accelerators (for example Alt+I, Invert) do nothing under Cub'X. Ctrl accelerators work.
+- The right button gives no image popup menu, so the plug-ins were not tested.
+- The window manager close button on the Color Palette removed all GIMP windows. The process stayed,
+  ignored SIGTERM and used CPU. Quit GIMP with Ctrl+Q, not with a window close button.
+- 0.54.1 has no palette files, so the Color Palette is empty.
+
+Build notes:
 
 - The jpeg, png, tiff and xpm plug-ins do not build: OPENSTEP has no libjpeg, libpng, libtiff or libXpm.
   The staged `gimprc` lists only the gif, tga and gbrush file plug-ins.
