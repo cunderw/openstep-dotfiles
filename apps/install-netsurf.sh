@@ -42,6 +42,9 @@ bad=`tar tzf "$work/$name" | awk '/^\// || /\.\./ || (!/^NetSurf\.app(\/|$)/ && 
 gunzip -c "$work/$name" > "$work/NetSurf.tar" || exit 1
 
 g put "$work/NetSurf.tar" /tmp/NetSurf.tar >/dev/null || { echo "copy failed"; exit 1; }
-# Do not use mkdir -p in the guest: it makes a directory named "-p". /LocalApps exists.
-g 'cd /LocalApps && tar xf /tmp/NetSurf.tar NetSurf.app && chown -R root NetSurf.app && find NetSurf.app -type d -exec chmod 755 {} \; && find NetSurf.app -type f -exec chmod 644 {} \; && chmod 755 NetSurf.app/NetSurf; rm -f /tmp/NetSurf.tar; ls -l /LocalApps/NetSurf.app/NetSurf'
+# Do not use mkdir -p in the guest: it makes a directory named "-p". A fresh install has no /LocalApps.
+g '[ -d /LocalApps ] || { mkdir /LocalApps && chmod 755 /LocalApps; }; cd /LocalApps && tar xf /tmp/NetSurf.tar NetSurf.app && chown -R root NetSurf.app && find NetSurf.app -type d -exec chmod 755 {} \; && find NetSurf.app -type f -exec chmod 644 {} \; && chmod 755 NetSurf.app/NetSurf; rm -f /tmp/NetSurf.tar; ls -l /LocalApps/NetSurf.app/NetSurf'
+case "`"$guest" 'ls /LocalApps/NetSurf.app/NetSurf' 2>&1`" in
+  */LocalApps/NetSurf.app/NetSurf*"not found"*|"") echo "install failed: /LocalApps/NetSurf.app/NetSurf is missing"; exit 1 ;;
+esac
 echo "Done. Open /LocalApps/NetSurf.app from Workspace."

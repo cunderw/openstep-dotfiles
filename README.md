@@ -76,7 +76,7 @@ This repository does not hold the binary.
    You can set the environment variable `GUEST` instead.
 3. The script downloads the release archive and checks a pinned SHA-256 value.
 4. The script checks that the archive has no absolute path and no `..`.
-5. The script copies the archive into the guest and unpacks `NetSurf.app` into `/LocalApps`. It sets the modes (directories and the program 755, other files 644).
+5. The script copies the archive into the guest and unpacks `NetSurf.app` into `/LocalApps`. It makes `/LocalApps` (mode 755) if it does not exist. It sets the modes (directories and the program 755, other files 644).
 6. In Workspace Manager, open `/LocalApps/NetSurf.app`.
 
 The app has its own fonts and CA certificates. It needs no compiler and no library in `/usr/local`.
