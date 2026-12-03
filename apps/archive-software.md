@@ -20,6 +20,10 @@ STAGING=/path/to/staging apps/install-archive-software.sh /path/to/guest apps em
 - Run it only when the guest is idle. Reboot the guest after `sb16`.
 - The default list has the items with result "works": sb16 x11 python perl cvs rcs classdump mpegplay doom samples.
 - Opt-in items (name them on the command line): xs3mod omniweb movie create emacs.
+- Small root disk: set `APPDIR=/LocalDisk/Apps X11DIR=/LocalDisk GUEST_TMP=/LocalDisk/tmp-sw`. The script then puts the
+  .app folders in APPDIR with a symbolic link in `/LocalApps` each, and X11R6.3 in X11DIR with links `/usr/X11R6.3` and `/usr/X11R6`.
+  Workspace opens an app through the link at once. `open -a NAME` finds it only after the next login (Workspace restart).
+  Emacs (opt-in) always goes to `/LocalApps`.
 - On a fresh build VM (`apps2`), the final script installed the default list in 4 minutes. A second run skipped every item.
   After a reboot with sound, the driver loaded, `sndplay` played, and Perl, Python, CVS, RCS and class-dump ran.
 

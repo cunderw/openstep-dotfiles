@@ -12,8 +12,14 @@
 #   STAGING  folder with the downloads, one subfolder per item (default: the folder of this script).
 #            The list "ITEM URL" of the downloads is in archive-software-urls.txt (repo) or urls.txt (staging).
 #   FORCE=1  install again even if the item is already there.
+#   APPDIR   guest folder for the .app items (default /LocalApps). With another folder, the script
+#            also puts a symbolic link /LocalApps/NAME.app -> APPDIR/NAME.app, so Workspace finds the app.
+#   X11DIR   guest folder that gets X11R6.3 (default /usr). With another folder, the script links
+#            /usr/X11R6.3 and /usr/X11R6 to it (Xnext needs /usr/X11R6.3).
+#   GUEST_TMP  guest work folder for the archive copies (default /private/tmp/sw).
+#   Example for a small root disk: APPDIR=/LocalDisk/Apps X11DIR=/LocalDisk GUEST_TMP=/LocalDisk/tmp-sw
 #
-# The script copies each archive to /private/tmp/sw in the guest, then unpacks it there with
+# The script copies each archive to GUEST_TMP in the guest, then unpacks it there with
 # gunzip, uncompress and gnutar. It never runs code from an archive on the Mac.
 # The Emacs post_install step (dump and links) runs in the guest.
 # Run it only when the guest is idle. sb16 needs a guest reboot to load the driver.
@@ -23,6 +29,8 @@ VM=${2:?VM name missing (use - for the default VM)}
 shift 2
 STAGING=${STAGING:-$(cd "$(dirname "$0")" && pwd)}
 FORCE=${FORCE:-0}
+APPDIR=${APPDIR:-/LocalApps}
+X11DIR=${X11DIR:-/usr}
 export GUEST_TIMEOUT=${GUEST_TIMEOUT:-1800}
 ALL="sb16 x11 python perl cvs rcs classdump mpegplay doom samples"
 ITEMS=${*:-$ALL}
@@ -44,7 +52,7 @@ gput() { # gput LOCAL GUESTPATH
   echo "$out" >&2; return 1
 }
 
-T=/private/tmp/sw
+T=${GUEST_TMP:-/private/tmp/sw}
 # put ITEM FILE: copy STAGING/ITEM/FILE to the guest unless a file of the same size is there.
 put() {
   local f="$STAGING/$1/$2" size have
@@ -69,12 +77,20 @@ step() {
   if g "ls -d '$marker' 2>/dev/null" | grep -qx -- "$marker"; then echo "$item: done"; else echo "$item: FAILED (no $marker)"; fi
 }
 
-# app ITEM FILE APPDIR [SUBDIR]: unpack a .tar.gz that holds an .app folder and move it to /LocalApps.
+# applink APP: if APPDIR is not /LocalApps, link /LocalApps/APP to APPDIR/APP (never replace a real folder).
+applink() {
+  [ "$APPDIR" = /LocalApps ] && return 0
+  step "$1-link" "/LocalApps/$1" "[ -d /LocalApps ] || { mkdir /LocalApps; chmod 755 /LocalApps; }; if [ -h /LocalApps/$1 ]; then rm /LocalApps/$1; fi; [ -d /LocalApps/$1 ] || ln -s $APPDIR/$1 /LocalApps/$1"
+}
+
+# app ITEM FILE APPNAME [SUBDIR]: unpack a .tar.gz that holds an .app folder and move it to APPDIR.
 app() {
   local item=$1 file=$2 app=$3 sub=${4:-.}
-  done_already "$item" "/LocalApps/$app" && return 0
-  put "$item" "$file" || return 1
-  step "$item" "/LocalApps/$app" "rm -rf $T/x.$item && mkdir $T/x.$item && cd $T/x.$item && gunzip -c $T/$file | gnutar xpf - && rm -rf /LocalApps/$app && mv $sub/$app /LocalApps/ && chmod -R a+rX,go-w /LocalApps/$app && cd $T && rm -rf $T/x.$item"
+  if ! done_already "$item" "$APPDIR/$app"; then
+    put "$item" "$file" || return 1
+    step "$item" "$APPDIR/$app" "rm -rf $T/x.$item && mkdir $T/x.$item && cd $T/x.$item && gunzip -c $T/$file | gnutar xpf - && rm -rf $APPDIR/$app && mv $sub/$app $APPDIR/ && chmod -R a+rX,go-w $APPDIR/$app && cd $T && rm -rf $T/x.$item"
+  fi
+  applink "$app"
 }
 
 # pkg ITEM FILE INNER DEST MARKER: unpack the payload of a NeXT .pkg (INNER is the path in FILE) into DEST.
@@ -86,7 +102,7 @@ pkg() {
   step "$item" "$marker" "rm -rf $T/x.$item && mkdir $T/x.$item && cd $T/x.$item && gunzip -c $T/$file | gnutar xpf - && cd $dest && $un < $T/x.$item/$inner | gnutar xpf - && cd $T && rm -rf $T/x.$item"
 }
 
-g "mkdir $T 2>/dev/null; chmod 700 $T; ls -d /LocalApps /usr/local/bin" >/dev/null
+g "/bin/mkdirs $T $APPDIR; chmod 700 $T; ls -d $APPDIR /usr/local/bin" >/dev/null
 
 for item in $ITEMS; do
   case $item in
@@ -98,11 +114,13 @@ for item in $ITEMS; do
     ;;
   x11)
     # Xnext 3.03 (shareware, US\$20) and X11R6.3. The README names basic, lib and fonts plus the server.
-    if ! done_already x11r63 /usr/X11R6.3/bin/xterm; then
+    if ! done_already x11r63 $X11DIR/X11R6.3/bin/xterm; then
       for f in X11R6.3-basic.m.NIS.b.tgz X11R6.3-lib.m.NIS.b.tgz X11R6.3-fonts.m.d.tgz; do put x11r63 "$f" || continue 2; done
-      step x11r63 /usr/X11R6.3/bin/xterm \
-        "cd /usr && for f in X11R6.3-basic.m.NIS.b.tgz X11R6.3-lib.m.NIS.b.tgz X11R6.3-fonts.m.d.tgz; do gunzip -c $T/\$f | gnutar xpf -; done; chmod -R a+rX,go-w /usr/X11R6.3"
+      step x11r63 $X11DIR/X11R6.3/bin/xterm \
+        "cd $X11DIR && for f in X11R6.3-basic.m.NIS.b.tgz X11R6.3-lib.m.NIS.b.tgz X11R6.3-fonts.m.d.tgz; do gunzip -c $T/\$f | gnutar xpf -; done; chmod -R a+rX,go-w $X11DIR/X11R6.3"
     fi
+    [ "$X11DIR" = /usr ] || step x11-link /usr/X11R6.3/bin/xterm \
+      "for l in /usr/X11R6.3 /usr/X11R6; do if [ -h \$l ]; then rm \$l; fi; done; [ -d /usr/X11R6.3 ] || ln -s $X11DIR/X11R6.3 /usr/X11R6.3; [ -d /usr/X11R6 ] || ln -s X11R6.3 /usr/X11R6"
     app xnext Xnext-server.3.03.m.NIS.b.tar.gz Xnext.app
     ;;
   python)
@@ -124,7 +142,7 @@ for item in $ITEMS; do
     pkg rcs rcs.5.7.NIHS.b.pkg.tar.gz rcs.pkg/rcs.tar.gz /usr/local /usr/local/bin/rcs
     ;;
   emacs)
-    # Opt-in. The package post_install dumps the native binary and links /usr/local/bin/emacs.
+    # Opt-in. Always in /LocalApps (the package and the wrapper use that path). The package post_install dumps the native binary and links /usr/local/bin/emacs.
     # On OPENSTEP 4.2 under QEMU the dump (unexec) crashes with a memory fault. If no bin/emacs
     # exists after the dump, the step writes a wrapper that runs the undumped temacs.
     # With the wrapper, "emacs -batch" works. The Emacs.app window does not open.
@@ -154,8 +172,9 @@ for item in $ITEMS; do
   doom)     app doom NeXTdoom1_2.tar.gz Doom.app Doom1_2_FAT ;;
   create)
     # Commercial (Stone Design). Without a licence it runs as a demo.
-    pkg create Create.5.2.1.m.NIS.b.tar.gz Create.5.2.1.m.NIS.b/Create.pkg/Create.tar.Z /LocalApps /LocalApps/Create.app
-    g "chmod -R a+rX,go-w /LocalApps/Create.app" >/dev/null
+    pkg create Create.5.2.1.m.NIS.b.tar.gz Create.5.2.1.m.NIS.b/Create.pkg/Create.tar.Z $APPDIR $APPDIR/Create.app
+    g "chmod -R a+rX,go-w $APPDIR/Create.app" >/dev/null
+    applink Create.app
     ;;
   *) echo "unknown item: $item" >&2 ;;
   esac
