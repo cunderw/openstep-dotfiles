@@ -48,3 +48,4 @@ calliope https://archive.org/download/ftpsites_www.nextcube.org/www.nextcube.org
 superdraw https://archive.org/download/ftpsites_www.nextcube.org/www.nextcube.org.tar/www.nextcube.org/pub/MustHave/NeXTSTEP/graphic/SuperDraw.4.0.NIHS.b.tar.gz
 cultureshock https://discmaster.textfiles.com/file/33341/NEBULA.bin/Apps/Games/aa_m68k_Intel_Only/CultureShock/CultureShock.pkg/CultureShock.tar.Z
 calliopelib https://archive.org/download/ftpsites_www.nextcube.org/www.nextcube.org.tar/www.nextcube.org/pub/MustHave/NeXTSTEP/audio/CalliopeLibrary.d.tar.gz
+irc https://ftp.nice.ch/pub/next/connectivity/conferences/IRC.0.5.NIHS.bs.tar.gz

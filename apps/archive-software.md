@@ -21,7 +21,7 @@ STAGING=/path/to/staging apps/install-archive-software.sh /path/to/guest apps em
 - The default list has the items with result "works": sb16 x11 python perl cvs rcs classdump mpegplay doom samples.
 - Opt-in items (name them on the command line): xs3mod omniweb movie create emacs resound omnipdf theshelf
   traveler granulator tree3d rsynth eval cedarword launchbar hextris chronographer owplugins taskmaster
-  imageagent superdraw dotfiles cultureshock calliope.
+  imageagent superdraw dotfiles cultureshock calliope irc.
 - Small root disk: set `APPDIR=/LocalDisk/Apps X11DIR=/LocalDisk GUEST_TMP=/LocalDisk/tmp-sw DICTDIR=/LocalDisk/lib/dict`. The script then puts the
   .app folders in APPDIR with a symbolic link in `/LocalApps` each, and X11R6.3 in X11DIR with links `/usr/X11R6.3` and `/usr/X11R6`.
   Workspace opens an app through the link at once. `open -a NAME` finds it only after the next login (Workspace restart).
@@ -76,6 +76,7 @@ All sizes are in bytes.
 | CultureShock 1.1 | Game | https://discmaster.textfiles.com/file/33341/NEBULA.bin/Apps/Games/aa_m68k_Intel_Only/CultureShock/CultureShock.pkg/CultureShock.tar.Z (712306) | 9a79d2850636f47fa61a9a67298d4d2f76f32acc72189e3253c9c8c4e9f94641 | Freeware (candidate list); README names Intel and NeXTstep 3.0 or later | Package payload (normal tar, 108 entries under `./`) copied with gnutar into APPDIR | `APPDIR/CultureShock.app` (733 KB) | installed, not tested | i386 slice, 3.x shlibs. Only the `.tar.Z` of the Nebula package is used. |
 | Calliope 4038 | Music notation editor | https://archive.org/download/ftpsites_www.nextcube.org/www.nextcube.org.tar/www.nextcube.org/pub/MustHave/NeXTSTEP/audio/Calliope.4038.NI.b.tar.gz (1860705) | e5e9809260046b60573d148b615fc9384c83007c3623e8c5d74e24fbc4eb44f3 | Free (README, University of Cambridge) | gnutar into APPDIR | `APPDIR/Calliope.app` (3675 KB) | installed, not tested; needs the Sonata font | m68k and i486 binary, 3.x shlibs. The README says it needs the fonts Sonata, Calliope and Figures-Normal. |
 | Calliope fonts (from CalliopeLibrary) | Fonts (for Calliope) | https://archive.org/download/ftpsites_www.nextcube.org/www.nextcube.org.tar/www.nextcube.org/pub/MustHave/NeXTSTEP/audio/CalliopeLibrary.d.tar.gz (1752207) | f8255c8f730dd580e9927ed6a9d316ccce785307667a07519c8c5f30c4831dd1 | Calliope and Figures-Normal: from the author, empty copyright notice. Sonata: Adobe copyright, a commercial font. | Only `Calliope.font` and `Figures-Normal.font` into `/LocalLibrary/Fonts` (part of item `calliope`) | `/LocalLibrary/Fonts` (66 KB) | installed | The library also has `Sonata.font`. Its header says "Copyright (c) 1986, 1991 Adobe Systems Incorporated", and the Calliope README says to get Sonata from a vendor, so the script does not install it. The archive has no free substitute. The user must install a licensed Sonata font in `/LocalLibrary/Fonts` or `~/Library/Fonts`. The library also has examples, lessons and an FAQ (not installed). |
+| IRC.app 0.5J | IRC client (NeXT GUI) | https://ftp.nice.ch/pub/next/connectivity/conferences/IRC.0.5.NIHS.bs.tar.gz (172059) | e58fcb32ad79f467838351d40c75f61ae9f1db4dc14dd19116e2490b087d36ce | GPL 2 (Norihiro Itoh, 1995; `Documentation/COPYING`) | gnutar; only `IRC/IRC.app` into APPDIR (item `irc`; the source is not installed) | `APPDIR/IRC.app` (222 KB) | connects (opt-in); installed in the user's VM 2026-12-03 | Fat binary (m68k, i386, hppa, sparc), 3.x shlibs. Plain text only (no TLS). It shows no server text: the handlers for the welcome, the MOTD and NOTICE are empty. See "IRC clients". |
 | SBSoundMidi 3.38, SBMixer 1.0 (Stephen Brandon, Glasgow) | Sound driver and mixer | https://archive.org/download/ftpsites_www.nextcube.org/www.nextcube.org.tar/www.nextcube.org/pub/MustHave/NeXTSTEP/system/SBSoundMidi.3.38.I.b.tar (184320), https://archive.org/download/ftpsites_www.nextcube.org/www.nextcube.org.tar/www.nextcube.org/pub/MustHave/NeXTSTEP/system/SBMixer.1.0.I.b.tar (397312) | SBSoundMidi 43cd91885c61389afbb7ee97b0a606d50e71b1fb718ce3d16eeae43f37e1b8fa; SBMixer e9f3022f6afec85e6f289122fd30c3bab4a81729222d8b58633ebb5883d854dc | University of Glasgow licence: personal use, no redistribution. Configure shows a licence panel; without "Accept" audio stays disabled. | not installed | none | works on DMA 5 only, equal to stock SB16 under QEMU, not installed (trial 2026-12-03 in a build VM) | i386 binaries (driver `SBSoundMidi_reloc`, `SBServer`, SBMixer app with 3.x shlibs). It replaces the stock SB16 driver and needs a reboot. No entry has an absolute path or `..`. |
 
 ## Batch 2 result (2026-12-03)
@@ -125,6 +126,24 @@ All sizes are in bytes.
   - SBMixer opens and connects to the driver, and its sliders move. Master Out at minimum does not change the QEMU output, so the mixer has no measurable effect. QEMU has no MIDI device.
   - Fallback to stock SB16 (not checked with a reboot): in `/usr/Devices/System.config/Instance0.table`, replace `SBSoundMidi` with `SoundBlaster16` in "Active Drivers". Copy `SoundBlaster16.config/Default.table` to `SoundBlaster16.config/Instance0.table` (mode 644), because Configure's Remove deletes it. Then reboot. Do not rerun the `sb16` item for this: it adds SoundBlaster16 but leaves SBSoundMidi active on the same ports and IRQ.
 - After it: / 1060562 KB free, /LocalDisk 1740911 KB free.
+
+## IRC clients (2026-12-03)
+
+### IRC.app 0.5J (item `irc`)
+
+- The README is in Japanese (EUC). It says: written for NEXTSTEP 3.2J, tested against ircd 2.8.20. The app has a filter "only Japanese channel" in its channel panel.
+- The app reads four defaults of owner `IRC`: `ServerName`, `ServerPort`, `NickName`, `RealName`. When all four exist, it connects at launch and opens the channel panel. Else it opens Preferences. Set them in Preferences, or with `dwrite IRC ServerName irc.libera.chat` (and the others) as the user.
+- Test in the user's VM: defaults irc.libera.chat, port 6667, a test nick. The app connected at launch and opened its channel panel (`shots/irc-app-1.png` in the staging folder). `netstat` showed the connection ESTABLISHED for more than 29 minutes. So registration and the server PING worked. No channel was joined and no message was sent.
+- The app shows no welcome text and no MOTD. Its source has empty handlers for these replies.
+- The List button sends `LIST`. On a large network the reply is very long. The Open button joins the channel in the text field.
+- Quit the app (Command-Q) to disconnect. It then sends `QUIT`.
+
+### ircII 20260115 (openstep-pkg package `ircii`)
+
+- Terminal client with TLS. The recipe is `ircii/` in openstep-pkg. Install it with `sh ./pkg install ircii`.
+- Start: `irc NICK SSLIRC/irc.libera.chat:6697` (TLS with certificate and host name check). `irc -SSL ...` and `/server -SSL HOST PORT` do the same.
+- Test in the user's VM as `me` (no tty, dumb mode `irc -d -q`): TLS connection, welcome and full MOTD from Libera.Chat, then `/quit`. No channel was joined and no message was sent.
+- Negative tests in the build VM: a connection by IP address (wrong host name) and a connection with `SET SSL_CA_FILE` to a missing file both stopped with "certificate verify failed".
 
 ## Sound result
 

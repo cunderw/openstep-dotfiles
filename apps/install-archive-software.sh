@@ -8,7 +8,7 @@
 #          (the items that worked in the trial; the default) and the opt-in items
 #          xs3mod omniweb movie create emacs resound omnipdf theshelf
 #          traveler granulator tree3d rsynth eval cedarword launchbar hextris chronographer
-#          owplugins taskmaster imageagent superdraw dotfiles cultureshock calliope
+#          owplugins taskmaster imageagent superdraw dotfiles cultureshock calliope irc
 #          (see archive-software.md for their limits).
 #
 # Environment:
@@ -268,6 +268,7 @@ for item in $ITEMS; do
     applink CedarWord.app
     ;;
   launchbar) app launchbar LaunchBar.1.10.NIHS.b.tar.gz LaunchBar.app ;;
+  irc)       app irc IRC.0.5.NIHS.bs.tar.gz IRC.app IRC ;;  # IRC.app 0.5J (NeXT IRC client, GPL); only IRC.app, not the source
   hextris)   app hextris Hextris.0.1.m.NIS.b.tar.gz Hextris.app Hextris ;;
   chronographer)
     # Package payload (normal tar, entries ./Chronographer.app/...). The package post_install only deletes
