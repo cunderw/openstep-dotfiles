@@ -54,6 +54,15 @@ openstep-pkg dev packages. Build in a build VM, not in the user VM.
 - `gimp`: `gimprc` is in `gimp/lib`. Plug-ins are in `gimp/lib/plug-ins`.
 - `/usr/X11R6` does not change, because Cub'X owns it.
 
+## Launchers
+
+`launcher/make-x11-launcher.sh` makes a Workspace bundle for an X11 app (see `launcher/README.md`).
+The user VM has `LinCity.app`, `Xconq.app` and `XEphem.app` in `/LocalDisk/Apps/X11`, with links in `/LocalApps`.
+A double-click starts Cub'X if necessary, then the app.
+
+- Test 1 (Cub'X stopped, `open /LocalApps/XEphem.app`): pass. The launcher started Cub'X, then XEphem.
+- There is no launcher for GIMP, because GIMP does not work.
+
 ## Build
 
 ```
