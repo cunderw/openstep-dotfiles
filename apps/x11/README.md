@@ -79,11 +79,11 @@ sh build-gimp.sh    /usr/local/cubx-build/X11R5 /src/out   # in gimp
 
 ## GIMP
 
-Test result under Cub'X with Bowman (2026-12-03, `build-gimp.sh` at commit 53ff951 or later):
+Test result under Cub'X with Bowman (2026-12-03, `build-gimp.sh` at commit fcfdaf4 or later):
 
 - File > New, paintbrush strokes, the right-button image menu, Filters > Effects > Invert (a plug-in),
   Alt+I (Invert), File > Save as TGA, and a load of that TGA (file name as argument): pass.
-- Color > Palette and Brushes > Select Brushes open and close: pass.
+- Color > Palette and Brushes > Select Brushes open and close: pass. They also open again after a close with the window manager button.
 - The same build passes the same test under Xnext (X11R6.3) with twm in a build VM.
 
 Problems that the earlier build had, and their causes:
@@ -92,14 +92,15 @@ Problems that the earlier build had, and their causes:
 |---|---|---|
 | The right button gave no image menu | Cub'X maps the right button to X button 2 (`xmodmap -pp`). GIMP scrolls on button 2 and opens the menu on button 3. | GIMP reads the pointer map at start. The menu uses the right button. Scrolling uses the middle button. |
 | Alt accelerators did nothing | Cub'X puts Alt and Meta on Mod2 (`xmodmap -pm`). Motif reads `Alt<Key>` as Mod1. | GIMP finds the modifier of Meta_L or Alt_L at start and writes it into each plug-in accelerator. |
+| Color > Palette opened again after a window manager close ended GIMP (SIGBUS) | GIMP 0.54 kept the old palette entries, but the new palette had no current colour. | The new palette starts from the standard entries. |
 | Color > Palette ended GIMP (SIGBUS) | The palette, brush and color dialogs asked for a MIT-SHM XImage. The XShm stub gives NULL, and GIMP used it. | `image_buf_create` uses MIT-SHM only when the server and the `mitShm` resource allow it. |
 | After a crash or a close, GIMP spun and ignored SIGTERM | `fatal_error` calls X again after the X connection is lost, or inside a signal handler. | `main.c` calls `openstep_quick_exit`. It removes the shm files of the process and exits. |
 | "Painting does not work" | Not a GIMP fault. Under Cub'X, pointer grabs and motion events work (test program). Strokes paint when the drag has motion events. | None. |
 
 Known limits:
 
-- The Bowman close button on any GIMP window ends GIMP, and unsaved images are lost.
-  `system.bowmanrc` binds that button to `Destroy`, which kills the X client. Use the GIMP Close buttons and File > Quit.
+- The Bowman close button closes one GIMP window, because it now sends WM_DELETE_WINDOW (`Delete`, see
+  "Bowman close button" in `../archive-software.md`). With the old `Destroy` binding, it ended GIMP.
 - Bowman places each new GIMP window by hand: click once to place the window.
 - GIMP uses an 8-bit private colormap. Its colours show correctly only while a GIMP window has the focus.
 - From the launcher, the Save dialog starts in the home directory.

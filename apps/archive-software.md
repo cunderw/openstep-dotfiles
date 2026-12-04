@@ -230,6 +230,36 @@ chmod 644 $X/xinit/xinitrc $X/bowman/system.bowmanrc
 - To undo: `cd $X/xinit && cp -p xinitrc.orig xinitrc`, and `cd $X/bowman && cp -p system.bowmanrc.orig system.bowmanrc`.
 - A reinstall of Cub'X replaces both files. Do the change again after a reinstall.
 
+### Bowman close button: Delete, not Destroy
+
+The title-bar close button was bound to `Destroy` (`system.bowmanrc` line 32: `Mouse 0 2 A Destroy`).
+`Destroy` kills the X client. Thus the close button on one GIMP dialog ended GIMP, and unsaved images were lost.
+
+Bowman 0.93e (`Sources/contrib/bowman-0.93e` on the Cub'X CD, `bowman/functions.c`) has three functions:
+
+- `Delete` sends WM_DELETE_WINDOW. A client without that protocol gets a bell, and its window stays open.
+- `Close` sends WM_DELETE_WINDOW if the client has the protocol. Else it kills the client.
+- `Destroy` kills the client.
+
+The change (2026-12-03, user's VM, as root):
+
+```sh
+X=/LocalDisk/Apps/CubXWindow.app/X11R6/lib/X11
+cd $X/bowman && cp -p system.bowmanrc system.bowmanrc.pre-delete
+sed 's/^Mouse 0         2       A       Destroy $/Mouse 0         2       A       Delete /' \
+    system.bowmanrc.pre-delete > system.bowmanrc
+chmod 644 system.bowmanrc
+```
+
+- Only the close button changes. The "Window Ops" and "Window Ops2" menus keep both `Destroy` and `Delete`.
+  Use `Destroy` in these menus to kill a client that does not close.
+- Bowman reads the file at start. Quit Cub'X and start it again after a change.
+- Test: the close button closed the GIMP Color Palette, and GIMP stayed. The palette opened again from the GIMP menu.
+  The close button also closed a test xterm, and the Login xterm and GIMP stayed.
+- The X11R6 Login xterm has WM_DELETE_WINDOW (`xprop WM_PROTOCOLS`). GIMP's Motif shells handle it too (test above).
+  LinCity, Xconq and XEphem are not tested. For an app without the protocol, the close button only rings the bell.
+- To undo: `cd $X/bowman && cp -p system.bowmanrc.pre-delete system.bowmanrc`, then restart Cub'X.
+
 ## Checks on the Mac
 
 - Each archive was listed before unpacking. No entry has an absolute path or `..`.
