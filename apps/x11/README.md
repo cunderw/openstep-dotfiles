@@ -8,7 +8,7 @@ openstep-pkg dev packages. Build in a build VM, not in the user VM.
 | LinCity | 1.09 | Xlib | `build-lincity.sh` | Works under Cub'X |
 | Xconq | 7.2.2 | Xaw | `build-xconq.sh` | Works under Cub'X |
 | XEphem | 3.5.2 | Motif 1.2 | `build-xephem.sh` | Works under Cub'X |
-| GIMP | 0.54.1 | Motif 1.2 | `build-gimp.sh` | Starts; painting does not work (see "GIMP") |
+| GIMP | 0.54.1 | Motif 1.2 | `build-gimp.sh` | Works under Cub'X (see "GIMP") |
 
 ## Sources
 
@@ -57,13 +57,14 @@ openstep-pkg dev packages. Build in a build VM, not in the user VM.
 ## Launchers
 
 `launcher/make-x11-launcher.sh` makes a Workspace bundle for an X11 app (see `launcher/README.md`).
-The user VM has `LinCity.app`, `Xconq.app` and `XEphem.app` in `/LocalDisk/Apps/X11`, with links in `/LocalApps`.
+The user VM has `LinCity.app`, `Xconq.app`, `XEphem.app` and `GIMP.app` in `/LocalDisk/Apps/X11`, with links in `/LocalApps`.
 A double-click starts Cub'X if necessary, then the app.
 
 - Test 1 (Cub'X stopped, `open /LocalApps/XEphem.app`): pass. The launcher started Cub'X, then XEphem.
 - Test 2 (Cub'X running, `open` on each launcher): pass for LinCity, Xconq and XEphem.
 - Workspace shows the three icons in File Viewer.
-- There is no launcher for GIMP, because GIMP does not work.
+- Test 3 (Cub'X running, `open /LocalApps/GIMP.app`): pass. GIMP started, and the full GIMP test passed.
+- The GIMP icon is GIMP's own paintbrush tool image on a canvas (`launcher/mkicon-gimp.py`).
 - Bowman places each new window by hand: it shows an outline and waits for a click.
   While it waits, it grabs the X server. Other X apps and the launchers' display check wait until the click.
 
@@ -78,20 +79,36 @@ sh build-gimp.sh    /usr/local/cubx-build/X11R5 /src/out   # in gimp
 
 ## GIMP
 
-Test result under Cub'X (2026-12-03):
+Test result under Cub'X with Bowman (2026-12-03, `build-gimp.sh` at commit 53ff951 or later):
 
-- GIMP starts. The toolbox opens, and Ctrl+N gives the New Image dialog.
-- New Image makes a 256x256 RGB image window. Its buffer is a 196608-byte shm file in `/tmp`, filled white.
-- Painting does not work. Paintbrush strokes and clicks do not change the buffer, and GIMP uses no CPU.
-  The cause is not known. The time box ended before a debug.
-- Alt key accelerators (for example Alt+I, Invert) do nothing under Cub'X. Ctrl accelerators work.
-- The right button gives no image popup menu, so the plug-ins were not tested.
-- The window manager close button on the Color Palette removed all GIMP windows. The process stayed,
-  ignored SIGTERM and used CPU. Quit GIMP with Ctrl+Q, not with a window close button.
-- 0.54.1 has no palette files, so the Color Palette is empty.
+- File > New, paintbrush strokes, the right-button image menu, Filters > Effects > Invert (a plug-in),
+  Alt+I (Invert), File > Save as TGA, and a load of that TGA (file name as argument): pass.
+- Color > Palette and Brushes > Select Brushes open and close: pass.
+- The same build passes the same test under Xnext (X11R6.3) with twm in a build VM.
+
+Problems that the earlier build had, and their causes:
+
+| Problem | Cause | Fix in `build-gimp.sh` |
+|---|---|---|
+| The right button gave no image menu | Cub'X maps the right button to X button 2 (`xmodmap -pp`). GIMP scrolls on button 2 and opens the menu on button 3. | GIMP reads the pointer map at start. The menu uses the right button. Scrolling uses the middle button. |
+| Alt accelerators did nothing | Cub'X puts Alt and Meta on Mod2 (`xmodmap -pm`). Motif reads `Alt<Key>` as Mod1. | GIMP finds the modifier of Meta_L or Alt_L at start and writes it into each plug-in accelerator. |
+| Color > Palette ended GIMP (SIGBUS) | The palette, brush and color dialogs asked for a MIT-SHM XImage. The XShm stub gives NULL, and GIMP used it. | `image_buf_create` uses MIT-SHM only when the server and the `mitShm` resource allow it. |
+| After a crash or a close, GIMP spun and ignored SIGTERM | `fatal_error` calls X again after the X connection is lost, or inside a signal handler. | `main.c` calls `openstep_quick_exit`. It removes the shm files of the process and exits. |
+| "Painting does not work" | Not a GIMP fault. Under Cub'X, pointer grabs and motion events work (test program). Strokes paint when the drag has motion events. | None. |
+
+Known limits:
+
+- The Bowman close button on any GIMP window ends GIMP, and unsaved images are lost.
+  `system.bowmanrc` binds that button to `Destroy`, which kills the X client. Use the GIMP Close buttons and File > Quit.
+- Bowman places each new GIMP window by hand: click once to place the window.
+- GIMP uses an 8-bit private colormap. Its colours show correctly only while a GIMP window has the focus.
+- From the launcher, the Save dialog starts in the home directory.
+- 0.54.1 has no palette files. The Color Palette shows the standard colours.
 
 Build notes:
 
 - The jpeg, png, tiff and xpm plug-ins do not build: OPENSTEP has no libjpeg, libpng, libtiff or libXpm.
   The staged `gimprc` lists only the gif, tga and gbrush file plug-ins.
 - MIT-SHM is off by default (resource `mitShm`).
+- The build takes about 4 minutes in a build VM. The guest has no gdb. To find a crash, a temporary
+  SIGBUS handler printed `sc_eip`, and `nm -n` on the unstripped `app/gimp` gave the function.

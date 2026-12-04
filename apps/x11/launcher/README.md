@@ -38,3 +38,4 @@ Then copy `/src/launchers/XEphem.app` to `/LocalDisk/Apps/X11/` in the user VM, 
 - LinCity: its own `university.csi` tile with `colour.pal` (48x48).
 - Xconq: its own `city20-c` and `tank-c` images from `lib/std-c.imf` on a green hex.
 - XEphem: no icon in the source. A drawn sky dome with stars and a ringed planet.
+- GIMP: its own paintbrush tool image (`brush_bits` in `app/pixmaps.h`) on a canvas with a red stroke (`mkicon-gimp.py`).
