@@ -296,6 +296,14 @@ sed -e 's|xstrdup (accelerator)|openstep_accel (accelerator)|' \
 for f in main buildmenu disp-callbacks gdisplay scroll plug_in; do
   egrep 'gimp_(scroll|popup)_button|openstep_buttons_init|openstep_accel' app/$f.c > /dev/null || { echo "$f.c button patch failed"; exit 1; }
 done
+# The palette, brush and color dialogs ask image_buf_create for a MIT-SHM XImage (type 1).
+# XShmCreateImage (stub) gives NULL, and GIMP used it: SIGBUS at Color > Palette.
+# Type -1 asks for MIT-SHM only when the server and the mitShm resource allow it.
+if egrep 'type = -1; /\* openstep' app/image_buf.c > /dev/null; then :; else
+  sed -e 's|^  buf = image_buf_create_ximage (type, color, width, height);|  if (type == 1) type = -1; /* openstep */\
+&|' app/image_buf.c > app/image_buf.c.new && mv app/image_buf.c.new app/image_buf.c
+fi
+egrep 'type = -1; /\* openstep' app/image_buf.c > /dev/null || { echo "image_buf.c patch failed"; exit 1; }
 sed -e "s|search_in_path (\"/usr/local/lib/gimp\", \"gimprc\")|search_in_path (\"$PREFIX/lib\", \"gimprc\")|" \
     app/gimprc.c > app/gimprc.c.new && mv app/gimprc.c.new app/gimprc.c
 
