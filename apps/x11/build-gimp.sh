@@ -304,6 +304,13 @@ if egrep 'type = -1; /\* openstep' app/image_buf.c > /dev/null; then :; else
 &|' app/image_buf.c > app/image_buf.c.new && mv app/image_buf.c.new app/image_buf.c
 fi
 egrep 'type = -1; /\* openstep' app/image_buf.c > /dev/null || { echo "image_buf.c patch failed"; exit 1; }
+# A window manager close (WM_DELETE_WINDOW) destroys the Color Palette. palette_free then
+# keeps the entry list, but a new palette starts with no current colour and the next
+# Color > Palette read a NULL pointer (SIGBUS in palette_calc_scrollbar). The new palette
+# now starts from the standard entries.
+sed -e 's|^      entries = palette->entries;$|      entries = NULL; /* openstep */|' \
+    app/palette.c > app/palette.c.new && mv app/palette.c.new app/palette.c
+egrep 'entries = NULL; /\* openstep' app/palette.c > /dev/null || { echo "palette.c patch failed"; exit 1; }
 sed -e "s|search_in_path (\"/usr/local/lib/gimp\", \"gimprc\")|search_in_path (\"$PREFIX/lib\", \"gimprc\")|" \
     app/gimprc.c > app/gimprc.c.new && mv app/gimprc.c.new app/gimprc.c
 
